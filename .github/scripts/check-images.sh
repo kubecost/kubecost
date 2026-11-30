@@ -3,17 +3,12 @@
 #
 # Local usage:
 #   helm template kubecost/ -f .github/ci-helmValues/helmValues-federated-store.yaml > /tmp/full.yaml && \
-#   helm template kubecost/ -f kubecost/values-eks-cost-monitoring.yaml >> /tmp/full.yaml && \
 #   .github/scripts/check-images.sh /tmp/full.yaml
 #
 # Extracts every container image reference from a helm-rendered YAML file,
 # then verifies that each image:
 #   1. Exists in its registry (docker manifest inspect succeeds)
 #   2. Is a multi-arch manifest list with both linux/amd64 and linux/arm64
-#
-# ECR Public images (*.ecr.aws/*) require AWS credentials, which must be
-# configured in the calling workflow before this script runs (e.g. via
-# aws-actions/configure-aws-credentials with an OIDC role).
 #
 # icr.io images are public, but anonymous pulls from GitHub-hosted runners
 # time out, so the calling workflow must also `docker login` to icr.io
@@ -23,7 +18,7 @@
 # failed image is printed at the end, then the script exits non-zero if any
 # failure was recorded.
 #
-# Requires: yq >= 4, docker (with manifest support), jq, aws CLI (for ECR)
+# Requires: yq >= 4, docker (with manifest support), jq
 set -euo pipefail
 
 YAML_FILE="${1:?Usage: check-images.sh <rendered-yaml-file>}"
@@ -45,22 +40,6 @@ fi
 echo "Found ${#IMAGES[@]} unique image(s) to check:"
 printf '  %s\n' "${IMAGES[@]}"
 echo ""
-
-# ── ECR Public login (one-time) ─────────────────────────────────────────────
-HAS_ECR=false
-for img in "${IMAGES[@]}"; do
-  if [[ "$img" == *".ecr.aws/"* ]]; then
-    HAS_ECR=true
-    break
-  fi
-done
-
-if [ "$HAS_ECR" = true ]; then
-  echo "ECR Public images detected — logging in via AWS credentials..."
-  aws ecr-public get-login-password --region us-east-1 \
-    | docker login --username AWS --password-stdin public.ecr.aws
-  echo ""
-fi
 
 # ── Check each image ─────────────────────────────────────────────────────────
 failures=()

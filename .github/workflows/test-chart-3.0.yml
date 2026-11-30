@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   test-chart:
-    # This job uses secrets (AWS role, ICR API key) and checks out PR code, so
+    # This job uses secrets (ICR API key) and checks out PR code, so
     # only run it for same-repo PRs. Fork PRs get no secrets under pull_request,
     # so skip them instead of failing. Manual dispatches have no PR payload and
     # must still run. Downstream jobs `need` this job, so they skip too.
@@ -24,8 +24,6 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
-      # id-token required for GitHub OIDC token exchange for aws role
-      id-token: write
       contents: read
 
     steps:
@@ -117,7 +115,6 @@ jobs:
           ct lint --chart-dirs=kubecost/ --charts kubecost/ --validate-maintainers=false
 
       # Run `helm template` on the main values file plus all those in the ci directory.
-      # Also templates with the EKS values file to include public.ecr.aws images in the check.
       - name: Helm template
         run: |
           helm template kubecost/ -f .github/ci-helmValues/helmValues-federated-store.yaml > full.yaml
@@ -128,8 +125,8 @@ jobs:
               helm template kubecost/ -f "$file" >> full.yaml
           fi
           done
-          echo "Templating with EKS values (public.ecr.aws registry)"
-          helm template kubecost/ -f kubecost/values-eks-cost-monitoring.yaml >> full.yaml
+          # Kubeconform only: public.ecr.aws gets new tags after a chart release, so its images can't exist yet
+          helm template kubecost/ -f kubecost/values-eks-cost-monitoring.yaml > eks.yaml
 
       - name: Set up yq
         run: |
@@ -139,13 +136,6 @@ jobs:
             "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
           sudo install -m 0755 /tmp/yq /usr/local/bin/yq
           yq --version
-
-      # this step is designed to fail fail before creating clusters
-      - name: Configure AWS credentials (ECR Public)
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ secrets.AWS_ECR_ROLE }}
-          aws-region: us-east-1
 
       # icr.io/kubecost and icr.io/ibm-finops images are public, but anonymous
       # pulls from GitHub-hosted runners time out, so authenticate instead.
@@ -157,13 +147,31 @@ jobs:
       - name: Verify container images exist
         run: .github/scripts/check-images.sh full.yaml
 
+      # Tags are checked above in icr.io. Here we only catch a wrong repository name in the EKS values.
+      - name: Verify public.ecr.aws repositories exist
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS https://public.ecr.aws/token/ | jq -r .token)
+          # public.ecr.aws/kubecost/agent:v1.0.35 -> kubecost/agent
+          for repo in $(yq e '.. | select(has("image")) | .image' eks.yaml | grep '^public.ecr.aws/' | sed -E 's#^public.ecr.aws/##; s#[:@].*##' | sort -u); do
+            sleep 2  # anonymous public.ecr.aws allows about 1 request per second
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 -H "Authorization: Bearer $token" "https://public.ecr.aws/v2/$repo/tags/list")
+            echo "public.ecr.aws/$repo: HTTP $code"
+            # Only a 404 proves the repository is missing; rate limits and outages must not block PRs
+            if [ "$code" = 404 ]; then
+              echo "::error::public.ecr.aws/$repo does not exist (check kubecost/values-eks-cost-monitoring.yaml)"; exit 1
+            elif [ "$code" != 200 ]; then
+              echo "::warning::could not check public.ecr.aws/$repo (HTTP $code)"
+            fi
+          done
+
       # Run Kubeconform on the combined, templatized output across all tested values stored in `full.yaml`.
       # Ensure all the rendered resources are valid.
       - name: Kubeconform
         uses: docker://ghcr.io/yannh/kubeconform:latest
         with:
           entrypoint: /kubeconform
-          args: "-summary -ignore-missing-schemas -output text full.yaml"
+          args: "-summary -ignore-missing-schemas -output text full.yaml eks.yaml"
 
       - name: Frontend serverBlockConfig template tests
         run: |
