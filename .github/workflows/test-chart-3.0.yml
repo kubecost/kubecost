@@ -449,7 +449,7 @@ jobs:
         run: |
           kubectl patch storageclass gp2 -p '{"metadata": {"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 
-      # Install the chart with EKS values and check results.
+      # Uses icr.io images: public.ecr.aws gets new tags only after a chart release.
       - name: Install Kubecost chart with EKS values
         working-directory: ./kubecost
         run: |
@@ -457,7 +457,8 @@ jobs:
           helm repo add mcp-kubecost https://kubecost.github.io/mcp-kubecost
           helm repo update
           helm dependency build
-          helm install --wait --wait-for-jobs kubecost . -n kubecost -f values-eks-cost-monitoring.yaml
+          helm install --wait --wait-for-jobs kubecost . -n kubecost -f values-eks-cost-monitoring.yaml \
+            --set global.imageRegistry=icr.io --set finopsagent.image.repository=ibm-finops/agent
 
       - name: Wait for ready
         run: kubectl wait -n kubecost --for=condition=ready pod --selector app.kubernetes.io/instance=kubecost --timeout=120s
