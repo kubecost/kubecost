@@ -421,8 +421,15 @@ jobs:
 
           # Fail fast with the reason, instead of a 5-minute "not ready" timeout
           for image in $(helm template . -f values-eks-cost-monitoring.yaml | grep -oE 'public\.ecr\.aws/[^"[:space:]]+' | sort -u); do
-            docker manifest inspect "$image" > /dev/null \
-              || { echo "::error::$image is not in public ECR yet. Images are copied there only after a chart release."; exit 1; }
+            # Retry: anonymous public ECR rate-limits reads ("toomanyrequests: Rate exceeded")
+            for attempt in 1 2 3; do
+              docker manifest inspect "$image" > /dev/null && break
+              if [ "$attempt" = 3 ]; then
+                echo "::error::Could not read $image from public ECR (see error above). New tags reach public ECR only after a chart release."
+                exit 1
+              fi
+              sleep 10
+            done
           done
 
           helm install --wait --wait-for-jobs kubecost . -n kubecost -f values-eks-cost-monitoring.yaml
