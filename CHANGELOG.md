@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Removed
 
 - The `SMTP_CONFIGMAP_NAME`, `BUDGETS_CONFIGMAP_NAME`, `API_CONFIGMAP_NAME` and `INGESTION_CONFIGMAP_NAME` aggregator environment variables. A renamed ConfigMap is mounted at the same path, so the aggregator no longer needs its name
+- The `kubecost` Role no longer grants access to ConfigMaps and Secrets. The aggregator, cloud-cost and frontend run as its service account, and none of them calls those APIs now. It keeps `list` on pods
 
 ## [3.3.0] - 2026-09-21
 
