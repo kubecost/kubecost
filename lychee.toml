@@ -1,6 +1,3 @@
-# Registry API URLs in workflows are templated and need a token, so they aren't links.
-exclude = ['^https://public\.ecr\.aws/v2/']
-
 # IBM Docs rejects Lychee's default user agent with HTTP 403 even though the
 # pages are publicly reachable. Override it only for IBM so other link checks
 # continue to use Lychee's default request identity.

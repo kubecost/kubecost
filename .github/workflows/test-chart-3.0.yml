@@ -419,23 +419,11 @@ jobs:
           helm repo update
           helm dependency build
 
-          # Fail fast with the reason, instead of a 5-minute "not ready" timeout from helm --wait
-          token=$(curl -fsS https://public.ecr.aws/token/ | jq -r .token)
-          missing=()
-          for image in $(helm template kubecost . -f values-eks-cost-monitoring.yaml | grep -oE 'public\.ecr\.aws/[^"[:space:]]+' | sort -u); do
-            # public.ecr.aws/kubecost/agent:v1.0.35 -> repo=kubecost/agent tag=v1.0.35
-            ref=${image#public.ecr.aws/}; repo=${ref%:*}; tag=${ref##*:}
-            sleep 1  # anonymous public.ecr.aws allows about 1 request per second
-            code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 -H "Authorization: Bearer $token" \
-              -H 'Accept: application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json' \
-              "https://public.ecr.aws/v2/$repo/manifests/$tag")
-            echo "$image: HTTP $code"
-            if [ "$code" = 404 ]; then missing+=("$image"); fi
+          # Fail fast with the reason, instead of a 5-minute "not ready" timeout
+          for image in $(helm template . -f values-eks-cost-monitoring.yaml | grep -oE 'public\.ecr\.aws/[^"[:space:]]+' | sort -u); do
+            docker manifest inspect "$image" > /dev/null \
+              || { echo "::error::$image is not in public ECR yet. Images are copied there only after a chart release."; exit 1; }
           done
-          if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error::Not in public.ecr.aws yet: ${missing[*]}. Public ECR only gets tags from released charts (kubecost/integration-aws-ecr), so after an image bump this job fails until the next chart release. It is not a required check."
-            exit 1
-          fi
 
           helm install --wait --wait-for-jobs kubecost . -n kubecost -f values-eks-cost-monitoring.yaml
 
