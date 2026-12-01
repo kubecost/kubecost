@@ -1,0 +1,56 @@
+# helm-unittest test suite for the ConfigMaps mounted into the Aggregator.
+#
+# Run locally:
+#   helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.0 --verify=false
+#   helm dependency build kubecost/
+#   helm unittest kubecost/
+suite: Aggregator ConfigMap mounts
+
+release:
+  name: kubecost
+
+# No top-level `templates:` restriction: the StatefulSet calls
+# kubecost.configsChecksum, which reads ~15 other templates.
+
+tests:
+  - it: "mounts each ConfigMap optionally, at a fixed directory"
+    template: templates/aggregator/aggregator-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: configmap-budgets-configs
+            configMap:
+              name: budgets-configs
+              optional: true
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].volumeMounts
+          content:
+            name: configmap-budgets-configs
+            mountPath: /var/configs/configmaps/budgets-configs
+            readOnly: true
+
+  - it: "a renamed ConfigMap is mounted at the same directory"
+    set:
+      kubecostProductConfigs.budgets.configmapName: my-budgets
+    template: templates/aggregator/aggregator-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: configmap-budgets-configs
+            configMap:
+              name: my-budgets
+              optional: true
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].volumeMounts
+          content:
+            name: configmap-budgets-configs
+            mountPath: /var/configs/configmaps/budgets-configs
+            readOnly: true
