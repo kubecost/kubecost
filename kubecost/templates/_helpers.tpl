@@ -283,6 +283,33 @@ example, does not support templating a chart which uses the lookup function.
 {{- end -}}
 
 {{/*
+v1 license key check. v1 license keys (prefixed "kc-") are no longer supported as of Kubecost 3.4 and must be replaced
+with a v2 license key. The key is read from kubecostProductConfigs.productKey.key or, when
+kubecostProductConfigs.productKey.secretname is set, from the existing Secret (only possible when the chart can reach
+the cluster, i.e. not with `helm template`). A key mounted through kubecostProductConfigs.productKey.mountPath cannot
+be inspected by Helm. The key itself is never printed.
+*/}}
+{{- define "kubecost.v1LicenseKeyCheck" -}}
+  {{- $productKey := ((.Values.kubecostProductConfigs).productKey) | default dict -}}
+  {{- if $productKey.enabled -}}
+    {{- $key := "" -}}
+    {{- if $productKey.key -}}
+      {{- $key = toString $productKey.key -}}
+    {{- else if and $productKey.secretname (not $productKey.mountPath) -}}
+      {{- $secret := lookup "v1" "Secret" .Release.Namespace $productKey.secretname -}}
+      {{- if and $secret $secret.data (hasKey $secret.data "productkey.json") -}}
+        {{- $key = get (fromJson (b64dec (index $secret.data "productkey.json"))) "key" | default "" | toString -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $key = lower (trim $key) -}}
+    {{- /* The free tier key and the internal EKS dev key are not v1 licenses, mirroring the cost-model. */ -}}
+    {{- if and (hasPrefix "kc-" $key) (not (has $key (list "kc-el4t-704f-r01z" "kc-a942348f8e246357e8f0fc01c28595fx"))) -}}
+      {{- fail "\nA v1 license key is configured in kubecostProductConfigs.productKey, but v1 licenses are no longer supported as of Kubecost 3.4. Replace it with a v2 license key before installing or upgrading. Contact Kubecost support (https://www.kubecost.com/contact) or your account team to receive a v2 key; this is required even if you do not use features that depend on it, such as Actions." -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*
 Actions Storage source contents check. Either the Secret must be specified or the YAML, not both.
 */}}
 {{- define "kubecost.actionsStorageSourceCheck" -}}

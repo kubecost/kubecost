@@ -1,0 +1,62 @@
+# helm-unittest test suite for the v1 license key check.
+#
+# Run locally:
+#   helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.0 --verify=false
+#   helm dependency build kubecost/
+#   helm unittest kubecost/
+suite: v1 license key check
+
+release:
+  name: kubecost
+
+templates:
+  - templates/NOTES.txt
+
+tests:
+  - it: "fails when productKey.key is a v1 license key"
+    set:
+      kubecostProductConfigs.productKey.enabled: true
+      kubecostProductConfigs.productKey.key: "KC-E123-4567"
+    asserts:
+      - failedTemplate:
+          errorPattern: "v1 license key is configured"
+
+  - it: "fails for a lowercase v1 license key with surrounding whitespace"
+    set:
+      kubecostProductConfigs.productKey.enabled: true
+      kubecostProductConfigs.productKey.key: " kc-e123-4567 "
+    asserts:
+      - failedTemplate:
+          errorPattern: "v1 license key is configured"
+
+  - it: "passes when productKey is not enabled"
+    set:
+      kubecostProductConfigs.productKey.enabled: false
+      kubecostProductConfigs.productKey.key: "kc-e123-4567"
+    asserts:
+      - matchRegexRaw:
+          pattern: "KUBECOST INSTALLATION SUCCESSFUL"
+
+  - it: "passes for a v2 license key"
+    set:
+      kubecostProductConfigs.productKey.enabled: true
+      kubecostProductConfigs.productKey.key: "eyJhbGciOiJSUzI1NiJ9.payload.signature"
+    asserts:
+      - matchRegexRaw:
+          pattern: "KUBECOST INSTALLATION SUCCESSFUL"
+
+  - it: "passes for the free tier key"
+    set:
+      kubecostProductConfigs.productKey.enabled: true
+      kubecostProductConfigs.productKey.key: "KC-EL4T-704F-R01Z"
+    asserts:
+      - matchRegexRaw:
+          pattern: "KUBECOST INSTALLATION SUCCESSFUL"
+
+  - it: "passes when the key comes from a secret that cannot be inspected"
+    set:
+      kubecostProductConfigs.productKey.enabled: true
+      kubecostProductConfigs.productKey.secretname: "my-product-key"
+    asserts:
+      - matchRegexRaw:
+          pattern: "KUBECOST INSTALLATION SUCCESSFUL"
