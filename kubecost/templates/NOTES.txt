@@ -1,4 +1,5 @@
 {{- include "kubecost.v3-preconditions" . -}}
+{{- include "kubecost.v1LicenseKeyCheck" . -}}
 {{- include "kubecost.eksStorage.check" . -}}
 {{- include "kubecost.cloudCost.awsAthena.CloudIntegrationCheck" . -}}
 {{- include "kubecost.cloudCost.gcpBigQuery.CloudIntegrationCheck" . -}}

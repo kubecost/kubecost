@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- `helm install`, `helm upgrade` and `helm template` now fail when a v1 license key (prefix `kc-`) is configured through `kubecostProductConfigs.productKey.key`, or through the Secret named by `kubecostProductConfigs.productKey.secretname` when Helm can read it from the cluster. v1 licenses are no longer supported in Kubecost 3.4; replace the key with a v2 license key. A key supplied through `kubecostProductConfigs.productKey.mountPath` cannot be inspected by Helm: the product itself starts a 30-day Enterprise trial when it detects one (KCM-6767)
 - Bump the `mcp-kubecost` subchart to 0.18.2 (#4954). `mcp.image.registry` is now honored instead of always being overridden by `global.imageRegistry`
 - SMTP configuration through `kubecostProductConfigs.smtp` is available in all editions. Kubecost's built-in email service stops working on 2026-11-30 (#4945)
 
