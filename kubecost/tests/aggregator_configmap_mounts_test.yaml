@@ -54,3 +54,21 @@ tests:
             name: configmap-budgets-configs
             mountPath: /var/configs/configmaps/budgets-configs
             readOnly: true
+
+  - it: "api-configs isn't rendered when no label or shared cost setting is set"
+    template: templates/aggregator/aggregator-api-configmap.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "api-configs holds only the settings that are set"
+    set:
+      kubecostProductConfigs.labelMappingConfigs.team_label: squad
+      kubecostProductConfigs.shareTenancyCosts: false
+    template: templates/aggregator/aggregator-api-configmap.yaml
+    asserts:
+      - equal:
+          path: data
+          value:
+            team_label: squad
+            shareTenancyCosts: "false"
