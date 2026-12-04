@@ -20,6 +20,13 @@ updates:
     schedule:
       interval: monthly
       day: "monday"
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     rebase-strategy: disabled
     labels:
       - "dependencies"
