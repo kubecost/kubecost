@@ -1,6 +1,6 @@
 dependencies:
 - name: finops-agent
   repository: https://kubecost.github.io/finops-agent-chart
-  version: 1.0.25
-digest: sha256:7fd9a8b7cd18e294d91f0deba3eab25b1dd57853fefa990c46dbd2d025337c54
-generated: "2026-08-07T12:01:56.903313-07:00"
+  version: 1.0.35
+digest: sha256:c7ae72981af00b178d1dc3e704bf1bcc01ac95fd3c58aa227be9a42d059a4be1
+generated: "2026-12-07T15:46:06.045205-08:00"
