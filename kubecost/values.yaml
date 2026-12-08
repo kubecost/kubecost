@@ -1816,6 +1816,13 @@ kubecostProductConfigs:
     #   global: # Define global action configuration
     #     containerRequestRightSizing:
     #       enabled: true
+    #       # Optional. Workloads to leave out of every container request right-sizing action, on all clusters.
+    #       # A single filter in the Kubecost filter language, the same as the "filter" of an action below:
+    #       # "|" means OR and "+" means AND. The pods it matches, and the controllers they belong to, are
+    #       # skipped, and do not appear on the Actions page or in the audit log.
+    #       # It is only supported here, in the global config, and is read-only in the Kubecost UI.
+    #       # This example excludes workloads labeled app=system, and everything in the kube-system namespace.
+    #       exclusionFilter: "label[app]:\"system\"|namespace:\"kube-system\""
     #     resourceQuotaRightSizing:
     #       enabled: true
     #     namespaceTurndown:
