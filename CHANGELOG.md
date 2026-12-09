@@ -16,7 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The aggregator reads the ConfigMaps it uses (saved, asset, cloud cost and right-sizing reports, budgets, alerts, savings profiles, API and ingestion config, account mapping, and the savings allow lists and node group labels) from volumes mounted at `/var/configs/configmaps/<name>`, once at startup, instead of watching them through the Kubernetes API. Each is mounted with `optional: true`, so a ConfigMap that doesn't exist is fine. Changes reach the aggregator through a restart: `helm upgrade` restarts it through the `checksum/configs` annotation, which now also covers the budgets and API ConfigMaps. A ConfigMap edited outside Helm takes effect at the next aggregator restart
+- The aggregator reads its ConfigMaps once at startup from volumes mounted at `/var/configs/configmaps/<name>`, instead of watching them through the Kubernetes API. `helm upgrade` restarts it when they change. A ConfigMap edited outside Helm takes effect at the next aggregator restart
+- `kubecostProductConfigs.labelMappingConfigs`, `sharedOverhead`, `sharedNamespaces`, `sharedLabelNames`, `sharedLabelValues` and `shareTenancyCosts` no longer have defaults in `values.yaml`, so they're managed in the UI. Setting any of them makes all of them read-only in the UI
 - Bump the `mcp-kubecost` subchart to 0.18.2 (#4954). `mcp.image.registry` is now honored instead of always being overridden by `global.imageRegistry`
 - SMTP configuration through `kubecostProductConfigs.smtp` is available in all editions. Kubecost's built-in email service stops working on 2026-11-30 (#4945)
 
