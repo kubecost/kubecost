@@ -130,6 +130,12 @@ spec:
           secret:
             defaultMode: 420
             secretName: {{ include "kubecost.federatedStorage.secretName" . }}
+        {{- range $dir, $name := include "kubecost.aggregator.configMapMounts" . | fromYaml }}
+        - name: configmap-{{ $dir }}
+          configMap:
+            name: {{ $name }}
+            optional: true
+        {{- end }}
         {{- if ((.Values.kubecostProductConfigs).productKey).enabled }}
         - name: productkey-secret
           secret:
@@ -360,6 +366,11 @@ spec:
               mountPath: /var/configs/federated-store.yaml
               subPath: {{ include "kubecost.federatedStorage.fileName" . }}
               readOnly: true
+            {{- range $dir, $_ := include "kubecost.aggregator.configMapMounts" . | fromYaml }}
+            - name: configmap-{{ $dir }}
+              mountPath: /var/configs/configmaps/{{ $dir }}
+              readOnly: true
+            {{- end }}
             - name: aggregator-db-storage
               mountPath: /var/configs/waterfowl/duckdb
             - name: aggregator-staging
@@ -494,17 +505,9 @@ spec:
             - name: SMTP_CONFIG_MOUNT_PATH
               value: {{ .Values.kubecostProductConfigs.smtp.mountPath }}
             {{- end }}
-            {{- if .Values.smtpConfigmapName }}
-            - name: SMTP_CONFIGMAP_NAME
-              value: {{ .Values.smtpConfigmapName }}
-            {{- end }}
             {{- if ((((.Values.kubecostProductConfigs).actions).signing).rsa).enabled }}
             - name: ACTIONS_USER_RSA_KEY
               value: "true"
-            {{- end }}
-            {{- if .Values.kubecostProductConfigs.budgets.configmapName }}
-            - name: BUDGETS_CONFIGMAP_NAME
-              value: {{ .Values.kubecostProductConfigs.budgets.configmapName }}
             {{- end }}
             {{- if (gt (int .Values.aggregator.numDBCopyPartitions) 0) }}
             - name: NUM_DB_COPY_CHUNKS
@@ -555,16 +558,6 @@ spec:
               value: {{ .Values.heartbeat.retention | quote }}
             - name: HEARTBEAT_STORAGE_LOOKBACK
               value: {{ .Values.heartbeat.storageLookback | quote }}
-            {{- if .Values.kubecostProductConfigs.apiConfigMapName }}
-            - name: API_CONFIGMAP_NAME
-              value: {{ .Values.kubecostProductConfigs.apiConfigMapName }}
-            {{- end }}
-            {{- if (.Values.aggregator).standardDiscount }}
-            {{- if .Values.ingestionConfigmapName }}
-            - name: INGESTION_CONFIGMAP_NAME
-              value: {{ .Values.ingestionConfigmapName }}
-            {{- end }}
-            {{- end }}
             - name: LOG_LEVEL
               value: {{ .Values.aggregator.logLevel }}
             - name: DB_READ_THREADS

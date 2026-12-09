@@ -821,6 +821,28 @@ with mcp-kubecost.validateOIDC.
 {{- end -}}
 {{- end -}}
 
+{{/*
+The ConfigMaps the aggregator reads at startup from /var/configs/configmaps/<directory>,
+as <directory>: <ConfigMap name>. The aggregator restarts through kubecost.configsChecksum.
+*/}}
+{{- define "kubecost.aggregator.configMapMounts" -}}
+saved-report-configs: {{ default "saved-report-configs" .Values.savedReportConfigmapName }}
+asset-report-configs: {{ default "asset-report-configs" .Values.assetReportConfigmapName }}
+cloud-cost-report-configs: {{ default "cloud-cost-report-configs" .Values.cloudCostReportConfigmapName }}
+crrs-configs: {{ default "crrs-configs" .Values.containerRequestRightSizingReportConfigmapName }}
+budgets-configs: {{ default "budgets-configs" .Values.kubecostProductConfigs.budgets.configmapName }}
+savings-profiles: savings-profiles
+alert-configs: {{ default "alert-configs" .Values.alertConfigmapName }}
+smtp-configs: {{ default "smtp-configs" .Values.smtpConfigmapName }}
+product-configs: product-configs
+api-configs: {{ default "api-configs" .Values.kubecostProductConfigs.apiConfigMapName }}
+ingestion-configs: {{ default "ingestion-configs" .Values.ingestionConfigmapName }}
+account-mapping: account-mapping
+group-filters: group-filters
+savings-recommendations-instance-allow-lists: savings-recommendations-instance-allow-lists
+savings-recommendations-nodegroup-custom-labels: savings-recommendations-nodegroup-custom-labels
+{{- end -}}
+
 {{- /*
   Compute a checksum based on the rendered content of specific ConfigMaps and Secrets.
 */ -}}
@@ -828,10 +850,12 @@ with mcp-kubecost.validateOIDC.
 {{- $files := list
   "aggregator/actions-config-configmap.yaml"
   "aggregator/actions-store-secret.yaml"
+  "aggregator/aggregator-api-configmap.yaml"
   "aggregator/aggregator-ingestion-configmap.yaml"
   "aggregator/kubecost-account-mapping-configmap.yaml"
   "aggregator/kubecost-alerts-configmap.yaml"
   "aggregator/kubecost-asset-reports-configmap.yaml"
+  "aggregator/kubecost-budgets-configmap.yaml"
   "aggregator/kubecost-cloud-cost-reports-configmap.yaml"
   "aggregator/kubecost-clusters-configmap.yaml"
   "aggregator/kubecost-saved-reports-configmap.yaml"

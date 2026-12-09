@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The aggregator reads its ConfigMaps once at startup from volumes mounted at `/var/configs/configmaps/<name>`, instead of watching them through the Kubernetes API. `helm upgrade` restarts it when they change. A ConfigMap edited outside Helm takes effect at the next aggregator restart
+- `kubecostProductConfigs.labelMappingConfigs`, `sharedOverhead`, `sharedNamespaces`, `sharedLabelNames`, `sharedLabelValues` and `shareTenancyCosts` no longer have defaults in `values.yaml`, so they're managed in the UI. Setting any of them makes all of them read-only in the UI
 - Bump the `mcp-kubecost` subchart to 0.18.2 (#4954). `mcp.image.registry` is now honored instead of always being overridden by `global.imageRegistry`
 - SMTP configuration through `kubecostProductConfigs.smtp` is available in all editions. Kubecost's built-in email service stops working on 2026-11-30 (#4945)
 
@@ -27,6 +29,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Network costs `additionalSecurityContext` now overrides `securityContext` defaults instead of being ignored (#4825)
 - Bump kubecost-modeling image to v0.2.3 (#4884) to fix forecasting run rate calculation
 - Cluster Controller Service Accounts now work with a custom name (#4842)
+
+### Removed
+
+- The `SMTP_CONFIGMAP_NAME`, `BUDGETS_CONFIGMAP_NAME`, `API_CONFIGMAP_NAME` and `INGESTION_CONFIGMAP_NAME` aggregator environment variables. A renamed ConfigMap is mounted at the same path, so the aggregator no longer needs its name
+- The `kubecost` Role no longer grants access to ConfigMaps and Secrets. The aggregator, cloud-cost and frontend run as its service account, and none of them calls those APIs now. It keeps `list` on pods
 
 ## [3.3.0] - 2026-09-21
 
