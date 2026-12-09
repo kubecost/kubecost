@@ -61,11 +61,14 @@ tests:
       - hasDocuments:
           count: 0
 
-  - it: "api-configs is rendered when one setting is set"
+  - it: "api-configs holds only the settings that are set"
     set:
+      kubecostProductConfigs.labelMappingConfigs.team_label: squad
       kubecostProductConfigs.shareTenancyCosts: false
     template: templates/aggregator/aggregator-api-configmap.yaml
     asserts:
       - equal:
-          path: data.shareTenancyCosts
-          value: "false"
+          path: data
+          value:
+            team_label: squad
+            shareTenancyCosts: "false"

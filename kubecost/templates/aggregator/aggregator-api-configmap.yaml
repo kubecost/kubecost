@@ -1,5 +1,6 @@
 {{- $cfg := .Values.kubecostProductConfigs }}
-{{- if and (.Values.aggregator).enabled (or $cfg.labelMappingConfigs (pick $cfg "sharedOverhead" "sharedNamespaces" "sharedLabelNames" "sharedLabelValues" "shareTenancyCosts")) }}
+{{- $labels := $cfg.labelMappingConfigs | default dict }}
+{{- if and (.Values.aggregator).enabled (or $labels (pick $cfg "sharedOverhead" "sharedNamespaces" "sharedLabelNames" "sharedLabelValues" "shareTenancyCosts")) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,14 +9,34 @@ metadata:
   labels:
     {{- include "kubecost.commonLabels" . | nindent 4 }}
 data:
-  owner_label: {{ (.Values.kubecostProductConfigs.labelMappingConfigs).owner_label | quote }}
-  team_label: {{ (.Values.kubecostProductConfigs.labelMappingConfigs).team_label | quote }}
-  department_label: {{ (.Values.kubecostProductConfigs.labelMappingConfigs).department_label | quote }}
-  product_label: {{ (.Values.kubecostProductConfigs.labelMappingConfigs).product_label | quote }}
-  environment_label: {{ (.Values.kubecostProductConfigs.labelMappingConfigs).environment_label | quote }}
-  sharedOverhead: {{ .Values.kubecostProductConfigs.sharedOverhead | quote }}
-  sharedNamespaces: {{ .Values.kubecostProductConfigs.sharedNamespaces | quote }}
-  sharedLabelNames: {{ .Values.kubecostProductConfigs.sharedLabelNames | quote }}
-  sharedLabelValues: {{ .Values.kubecostProductConfigs.sharedLabelValues | quote }}
-  shareTenancyCosts: {{ .Values.kubecostProductConfigs.shareTenancyCosts | quote }}
+  {{- if hasKey $labels "owner_label" }}
+  owner_label: {{ $labels.owner_label | quote }}
+  {{- end }}
+  {{- if hasKey $labels "team_label" }}
+  team_label: {{ $labels.team_label | quote }}
+  {{- end }}
+  {{- if hasKey $labels "department_label" }}
+  department_label: {{ $labels.department_label | quote }}
+  {{- end }}
+  {{- if hasKey $labels "product_label" }}
+  product_label: {{ $labels.product_label | quote }}
+  {{- end }}
+  {{- if hasKey $labels "environment_label" }}
+  environment_label: {{ $labels.environment_label | quote }}
+  {{- end }}
+  {{- if hasKey $cfg "sharedOverhead" }}
+  sharedOverhead: {{ $cfg.sharedOverhead | quote }}
+  {{- end }}
+  {{- if hasKey $cfg "sharedNamespaces" }}
+  sharedNamespaces: {{ $cfg.sharedNamespaces | quote }}
+  {{- end }}
+  {{- if hasKey $cfg "sharedLabelNames" }}
+  sharedLabelNames: {{ $cfg.sharedLabelNames | quote }}
+  {{- end }}
+  {{- if hasKey $cfg "sharedLabelValues" }}
+  sharedLabelValues: {{ $cfg.sharedLabelValues | quote }}
+  {{- end }}
+  {{- if hasKey $cfg "shareTenancyCosts" }}
+  shareTenancyCosts: {{ $cfg.shareTenancyCosts | quote }}
+  {{- end }}
 {{- end -}}
