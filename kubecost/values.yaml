@@ -742,7 +742,7 @@ networkCosts:
   image:
     registry: ""  # Default is "icr.io"
     repository: kubecost/network-costs
-    tag: v0.19.1
+    tag: v0.19.8
   imagePullPolicy: IfNotPresent
 
   updateStrategy:
