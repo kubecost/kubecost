@@ -129,7 +129,7 @@ jobs:
       # Run Kubeconform on the combined, templatized output across all tested values stored in `full.yaml`.
       # Ensure all the rendered resources are valid.
       - name: Kubeconform
-        uses: docker://ghcr.io/yannh/kubeconform:latest
+        uses: docker://ghcr.io/yannh/kubeconform@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e # v0.8.0
         with:
           entrypoint: /kubeconform
           args: "-summary -ignore-missing-schemas -output text full.yaml"
