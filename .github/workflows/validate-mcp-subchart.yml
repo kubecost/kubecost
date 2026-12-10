@@ -115,31 +115,31 @@ jobs:
       # Ensure every rendered resource is valid Kubernetes YAML. HTTPRoute is a
       # Gateway API CRD, so that render tolerates missing schemas.
       - name: Kubeconform (default render — MCP follows aggregator.enabled)
-        uses: docker://ghcr.io/yannh/kubeconform:latest
+        uses: docker://ghcr.io/yannh/kubeconform@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e # v0.8.0
         with:
           entrypoint: /kubeconform
           args: -summary -strict -kubernetes-version 1.34.0 -ignore-missing-schemas -output text .helm-render/mcp-default.yaml
 
       - name: Kubeconform (core resources — mcp.enabled=true)
-        uses: docker://ghcr.io/yannh/kubeconform:latest
+        uses: docker://ghcr.io/yannh/kubeconform@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e # v0.8.0
         with:
           entrypoint: /kubeconform
           args: -summary -strict -kubernetes-version 1.34.0 -ignore-missing-schemas -output text .helm-render/mcp-enabled.yaml
 
       - name: Kubeconform (aggregator.enabled=false — MCP absent)
-        uses: docker://ghcr.io/yannh/kubeconform:latest
+        uses: docker://ghcr.io/yannh/kubeconform@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e # v0.8.0
         with:
           entrypoint: /kubeconform
           args: -summary -strict -kubernetes-version 1.34.0 -ignore-missing-schemas -output text .helm-render/aggregator-off.yaml
 
       - name: Kubeconform (aggregator.enabled=false, mcp.enabled=true — explicit override)
-        uses: docker://ghcr.io/yannh/kubeconform:latest
+        uses: docker://ghcr.io/yannh/kubeconform@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e # v0.8.0
         with:
           entrypoint: /kubeconform
           args: -summary -strict -kubernetes-version 1.34.0 -ignore-missing-schemas -output text .helm-render/mcp-forced-on.yaml
 
       - name: Kubeconform (HTTPRoute render)
-        uses: docker://ghcr.io/yannh/kubeconform:latest
+        uses: docker://ghcr.io/yannh/kubeconform@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e # v0.8.0
         with:
           entrypoint: /kubeconform
           args: -summary -kubernetes-version 1.34.0 -ignore-missing-schemas -output text .helm-render/mcp-httproute.yaml
