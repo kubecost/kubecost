@@ -10,7 +10,7 @@ name: Upgrade Risk
 #
 # pull_request_target is used so fork PRs can read the secret. The script runs from the
 # base branch; the PR head is only read with git and rendered with `helm template`,
-# never checked out or executed.
+# never checked out or executed. helm runs without the secret in its environment.
 
 on:
   pull_request_target:
@@ -39,9 +39,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Fetch PR head
-        run: git fetch origin "refs/pull/${{ github.event.pull_request.number }}/head"
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: git fetch origin "refs/pull/${PR}/head"
 
       - name: Add chart dependency repos
         run: |

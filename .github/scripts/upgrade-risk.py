@@ -108,6 +108,16 @@ IMMUTABLE_FIELDS = {
 }
 
 
+def helm_env():
+    """Environment for helm without secrets: it renders the untrusted PR chart."""
+    keep = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL")
+    return {
+        k: v
+        for k, v in os.environ.items()
+        if k in keep or k.startswith(("HELM_", "XDG_"))
+    }
+
+
 def immutable_fields(ref):
     """Immutable fields of the chart rendered at ref, e.g.
     {"StatefulSet/kubecost-aggregator spec.selector": {...}}."""
@@ -116,14 +126,21 @@ def immutable_fields(ref):
         subprocess.run(
             f"git archive {ref} {CHART} | tar -x -C {tmp}", shell=True, check=True
         )
+        links = [str(p.relative_to(tmp)) for p in Path(chart).rglob("*") if p.is_symlink()]
+        if links:
+            raise SystemExit(f"refusing to render {ref}: chart contains symlinks: {links}")
         subprocess.run(
-            ["helm", "dependency", "build", chart], capture_output=True, check=True
+            ["helm", "dependency", "build", chart],
+            capture_output=True,
+            check=True,
+            env=helm_env(),
         )
         manifests = subprocess.run(
             ["helm", "template", "kubecost", chart],
             capture_output=True,
             text=True,
             check=True,
+            env=helm_env(),
         ).stdout
 
     out = {}
