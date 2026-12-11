@@ -4,6 +4,6 @@ dependencies:
   version: 1.0.35
 - name: mcp-kubecost
   repository: https://kubecost.github.io/mcp-kubecost
-  version: 0.18.2
-digest: sha256:0995642bde5fbff97444c4fbbe8988120b35aebfec183fedb2510ab31c03d25a
-generated: "2026-11-16T21:38:17.721238118Z"
+  version: 0.18.4
+digest: sha256:967ae4b1a295388754d04b77bbb11ace02715b6ea795bb602ed0484b4acd4ee5
+generated: "2026-12-09T19:44:07.216909477Z"
