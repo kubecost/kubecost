@@ -1,4 +1,7 @@
 name: Cherry-pick to release branch
+
+# pull_request_target so merged fork PRs get a write token for the backport.
+# Only the base branch is checked out; PR commits are cherry-picked, never run.
 on:
   pull_request_target:
     types: [closed]
