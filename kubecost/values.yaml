@@ -1416,7 +1416,7 @@ aggregator:
 
   ## Aggregator NetworkPolicy.
   ## Rendered only when saml.enabled or oidc.enabled is true. Restricts the aggregator's
-  ## unauthenticated port 9008 to this release's forecasting and MCP pods. Requires a network plugin 
+  ## unauthenticated port 9008 to this release's forecasting and MCP pods. Requires a network plugin
   ## that enforces NetworkPolicy.
   ##
   networkPolicy:
