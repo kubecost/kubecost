@@ -45,6 +45,7 @@ spec:
       resources:
         requests:
           storage:  {{ .Values.aggregator.aggregatorDbStorage.storageRequest }}
+  {{- if eq (include "kubecost.aggregator.persistentConfigsClaimTemplate.enabled" .) "true" }}
   - apiVersion: v1
     kind: PersistentVolumeClaim
     metadata:
@@ -66,6 +67,7 @@ spec:
         requests:
           storage: {{ .Values.aggregator.persistentConfigsStorage.storageRequest }}
   {{- end }}
+  {{- end }}
   template:
     metadata:
       labels:
@@ -85,6 +87,7 @@ spec:
         checksum/configs: {{ include "kubecost.configsChecksum" . }}
     spec:
       restartPolicy: Always
+      terminationGracePeriodSeconds: {{ .Values.aggregator.terminationGracePeriodSeconds }}
     {{- if .Values.aggregator.securityContext }}
       securityContext:
     {{- toYaml .Values.aggregator.securityContext | nindent 8 }}
@@ -113,6 +116,12 @@ spec:
         - name: persistent-configs
           emptyDir:
             sizeLimit: 1Gi
+        {{- else if ne (include "kubecost.aggregator.persistentConfigsPVC.enabled" .) "true" }}
+        # persistent-configs PVC not mounted: /var/configs is scratch space only.
+        # The aggregator database volume (aggregator-db-storage) stays a PVC.
+        - name: {{ include "kubecost.aggregator.configsVolumeName" . }}
+          emptyDir:
+            sizeLimit: 1Gi
         {{- end }}
         - name: aggregator-staging
           emptyDir:
@@ -124,6 +133,12 @@ spec:
           secret:
             defaultMode: 420
             secretName: {{ include "kubecost.federatedStorage.secretName" . }}
+        {{- range $dir, $name := include "kubecost.aggregator.configMapMounts" . | fromYaml }}
+        - name: configmap-{{ $dir }}
+          configMap:
+            name: {{ $name }}
+            optional: true
+        {{- end }}
         {{- if ((.Values.kubecostProductConfigs).productKey).enabled }}
         - name: productkey-secret
           secret:
@@ -346,7 +361,7 @@ spec:
           resources:
             {{- toYaml .Values.aggregator.resources | nindent 12 }}
           volumeMounts:
-            - name: persistent-configs
+            - name: {{ include "kubecost.aggregator.configsVolumeName" . }}
               mountPath: /var/configs
             - name: user-helm-values
               mountPath: /var/configs/values
@@ -354,6 +369,11 @@ spec:
               mountPath: /var/configs/federated-store.yaml
               subPath: {{ include "kubecost.federatedStorage.fileName" . }}
               readOnly: true
+            {{- range $dir, $_ := include "kubecost.aggregator.configMapMounts" . | fromYaml }}
+            - name: configmap-{{ $dir }}
+              mountPath: /var/configs/configmaps/{{ $dir }}
+              readOnly: true
+            {{- end }}
             - name: aggregator-db-storage
               mountPath: /var/configs/waterfowl/duckdb
             - name: aggregator-staging
@@ -366,7 +386,7 @@ spec:
             - name: productkey-secret
               mountPath: /var/configs/productkey
             {{- end }}
-            {{- if ((.Values.kubecostProductConfigs).smtp).secretname }}
+            {{- if or ((.Values.kubecostProductConfigs).smtp).secretname ((.Values.kubecostProductConfigs).smtp).config }}
             - name: smtp-secret
               mountPath: /var/configs/smtp
             {{- end }}
@@ -488,17 +508,9 @@ spec:
             - name: SMTP_CONFIG_MOUNT_PATH
               value: {{ .Values.kubecostProductConfigs.smtp.mountPath }}
             {{- end }}
-            {{- if .Values.smtpConfigmapName }}
-            - name: SMTP_CONFIGMAP_NAME
-              value: {{ .Values.smtpConfigmapName }}
-            {{- end }}
             {{- if ((((.Values.kubecostProductConfigs).actions).signing).rsa).enabled }}
             - name: ACTIONS_USER_RSA_KEY
               value: "true"
-            {{- end }}
-            {{- if .Values.kubecostProductConfigs.budgets.configmapName }}
-            - name: BUDGETS_CONFIGMAP_NAME
-              value: {{ .Values.kubecostProductConfigs.budgets.configmapName }}
             {{- end }}
             {{- if (gt (int .Values.aggregator.numDBCopyPartitions) 0) }}
             - name: NUM_DB_COPY_CHUNKS
@@ -549,16 +561,6 @@ spec:
               value: {{ .Values.heartbeat.retention | quote }}
             - name: HEARTBEAT_STORAGE_LOOKBACK
               value: {{ .Values.heartbeat.storageLookback | quote }}
-            {{- if .Values.kubecostProductConfigs.apiConfigMapName }}
-            - name: API_CONFIGMAP_NAME
-              value: {{ .Values.kubecostProductConfigs.apiConfigMapName }}
-            {{- end }}
-            {{- if (.Values.aggregator).standardDiscount }}
-            {{- if .Values.ingestionConfigmapName }}
-            - name: INGESTION_CONFIGMAP_NAME
-              value: {{ .Values.ingestionConfigmapName }}
-            {{- end }}
-            {{- end }}
             - name: LOG_LEVEL
               value: {{ .Values.aggregator.logLevel }}
             - name: DB_READ_THREADS
@@ -619,6 +621,13 @@ spec:
             {{- end }}
             - name: COLLECTIONS_MEMORY_CACHE_ENABLED
               value: {{ (quote .Values.aggregator.collections.cache.enabled) }}
+            - name: COLLECTIONS_DB_CACHE_ENABLED
+              value: {{ (quote .Values.aggregator.collections.dbcache.enabled) }}
+            {{- with .Values.aggregator.collections.cache.maxWarmRequests }}
+            {{- if le (int64 .) 0 }}{{ fail "aggregator.collections.cache.maxWarmRequests must be a positive integer" }}{{ end }}
+            - name: COLLECTIONS_DB_CACHE_MAX_WARM_REQUESTS
+              value: {{ . | int64 | quote }}
+            {{- end }}
             {{- if ((.Values.global.integrations).turbonomic).enabled }}
             - name: TURBONOMIC_ENABLED
               value: "true"
