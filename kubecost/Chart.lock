@@ -1,9 +1,9 @@
 dependencies:
 - name: finops-agent
   repository: https://kubecost.github.io/finops-agent-chart
-  version: 1.0.34
+  version: 1.0.35
 - name: mcp-kubecost
   repository: https://kubecost.github.io/mcp-kubecost
   version: 0.17.6
-digest: sha256:f06c72d853baaf0a03cba9b4fc1c1fd042fa2ea511e94e98daabffb45b5065b7
-generated: "2026-12-17T21:04:10.653581077Z"
+digest: sha256:1adabe797debe634d3d5cf5c3e25718cae037b1ee6217555a5a5a010ca396491
+generated: "2026-12-17T16:33:10.58279-05:00"
