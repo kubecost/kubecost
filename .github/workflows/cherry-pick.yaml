@@ -1,6 +1,8 @@
 name: Cherry-pick to release branch
+
+# Fork PRs get no secrets on pull_request, so they're skipped. Comment `/backport` on them instead.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
   issue_comment:
     types: [created]
@@ -12,18 +14,19 @@ permissions:
 jobs:
   cherrypick:
     runs-on: ubuntu-latest
-    # A labeled PR was merged, or a repo member commented `/backport` on one.
-    # The merge path is intentionally unrestricted so merged fork PRs still get
-    # backported. The comment path is limited to trusted commenters because this
-    # job holds contents:write and pull-requests:write.
+    # A labeled PR from this repo was merged, or a repo member commented `/backport` on one.
     if: >
-      github.event.pull_request.merged || (github.event.issue.pull_request &&
+      (github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event.issue.pull_request &&
       github.event.comment.body == '/backport' &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
       github.event.comment.author_association))
     steps:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Generate app token
         id: app-token
@@ -33,6 +36,7 @@ jobs:
           private-key: ${{ secrets.KC_ACTIONS_BOT_APP_PRIVATE_KEY }}
           owner: kubecost
           repositories: github-actions
+          permission-contents: read
 
       - name: Check out actions code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
