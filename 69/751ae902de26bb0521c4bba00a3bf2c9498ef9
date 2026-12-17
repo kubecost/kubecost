@@ -1,0 +1,18 @@
+kubecost/Chart.lock
+  h_cca6aa2712613d 4,8-9
+kubecost/Chart.yaml
+  h_cca6aa2712613d 14
+kubecost/values.yaml
+  h_cca6aa2712613d 898
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "69751ae902de26bb0521c4bba00a3bf2c9498ef9",
+  "prompts": {},
+  "humans": {
+    "h_cca6aa2712613d": {
+      "author": "jesse goodier <31039225+jessegoodier@users.noreply.github.com>"
+    }
+  }
+}
