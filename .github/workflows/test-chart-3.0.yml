@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   test-chart:
-    # This job uses secrets (AWS role, ICR API key) and checks out PR code, so
+    # This job uses secrets (app private key) and checks out PR code, so
     # only run it for same-repo PRs. Fork PRs get no secrets under pull_request,
     # so skip them instead of failing. Manual dispatches have no PR payload and
     # must still run. Downstream jobs `need` this job, so they skip too.
@@ -24,18 +24,86 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
-      # id-token required for GitHub OIDC token exchange for aws role
-      id-token: write
       contents: read
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          # Later steps run PR-controlled code, so don't leave a token in .git/config.
+          # The Chart.lock auto-fix below commits through the API with its own short-lived token.
+          persist-credentials: false
+
+      # Install the latest Helm release ourselves rather than relying on the
+      # runner image's preinstalled one, which changes without notice.
+      - name: Set up Helm
+        run: |
+          set -euo pipefail
+          HELM_VERSION=$(curl -fsSL https://get.helm.sh/helm-latest-version)
+          HELM_TARBALL="helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o "/tmp/${HELM_TARBALL}" "https://get.helm.sh/${HELM_TARBALL}"
+          curl -fsSL -o "/tmp/${HELM_TARBALL}.sha256sum" "https://get.helm.sh/${HELM_TARBALL}.sha256sum"
+          (cd /tmp && sha256sum -c "${HELM_TARBALL}.sha256sum")
+          tar -xzf "/tmp/${HELM_TARBALL}" -C /tmp
+          sudo install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
+          helm version
+
+      # Dependabot and manual edits bump dependencies in Chart.yaml without touching
+      # Chart.lock, which makes `helm dependency build` fail. Re-resolve the lock and,
+      # if it changed, commit it to the PR branch. `generated:` is a timestamp that
+      # changes on every run, so it is ignored when deciding whether the lock drifted.
+      - name: Check Chart.lock is in sync with Chart.yaml
+        id: lock
+        run: |
+          set -euo pipefail
+          helm repo add finops-agent-chart https://kubecost.github.io/finops-agent-chart
+          helm repo add mcp-kubecost https://kubecost.github.io/mcp-kubecost
+          helm repo update
+          helm dependency update kubecost/
+          if diff <(git show HEAD:kubecost/Chart.lock | grep -v '^generated:') \
+                  <(grep -v '^generated:' kubecost/Chart.lock); then
+            git checkout -- kubecost/Chart.lock
+            echo "drift=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::kubecost/Chart.lock was out of sync with Chart.yaml"
+            echo "drift=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Only mint a write token when there is something to commit. A commit made with the
+      # default GITHUB_TOKEN would not trigger a new run, leaving the new head commit
+      # without checks, so this uses the GitHub App like the other workflows do.
+      - name: Generate app token
+        id: app-token
+        if: steps.lock.outputs.drift == 'true' && github.event_name == 'pull_request'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.KC_ACTIONS_BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.KC_ACTIONS_BOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # Commit through the contents API instead of git push, so no token goes into a
+      # remote URL or git config, and GitHub signs the commit as the App. `sha` is the
+      # blob this run checked, so the API rejects the update (409) if the branch changed
+      # Chart.lock in the meantime. The new commit triggers a fresh run, which cancels
+      # this one through the concurrency group. The branch name is attacker-controlled,
+      # so it is passed through env rather than interpolated into the script.
+      - name: Commit Chart.lock (auto-fix-chart-lock)
+        if: steps.lock.outputs.drift == 'true' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          gh api --method PUT "repos/${GITHUB_REPOSITORY}/contents/kubecost/Chart.lock" \
+            -f message="auto-fix-chart-lock" \
+            -f branch="${HEAD_REF}" \
+            -f sha="$(git rev-parse HEAD:kubecost/Chart.lock)" \
+            -f content="$(base64 -w0 kubecost/Chart.lock)" \
+            --jq '.commit.html_url'
 
       - name: Set up chart-testing
-        uses: helm/chart-testing-action@v2.8.0
+        uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
 
       # Lint all chart values including those in the ci directory.
       - name: Run chart-testing (lint)
@@ -47,7 +115,6 @@ jobs:
           ct lint --chart-dirs=kubecost/ --charts kubecost/ --validate-maintainers=false
 
       # Run `helm template` on the main values file plus all those in the ci directory.
-      # Also templates with the EKS values file to include public.ecr.aws images in the check.
       - name: Helm template
         run: |
           helm template kubecost/ -f .github/ci-helmValues/helmValues-federated-store.yaml > full.yaml
@@ -58,39 +125,11 @@ jobs:
               helm template kubecost/ -f "$file" >> full.yaml
           fi
           done
-          echo "Templating with EKS values (public.ecr.aws registry)"
-          helm template kubecost/ -f kubecost/values-eks-cost-monitoring.yaml >> full.yaml
-
-      - name: Set up yq
-        run: |
-          set -euo pipefail
-          YQ_VERSION=v4.53.4
-          curl -fsSL -o /tmp/yq \
-            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
-          sudo install -m 0755 /tmp/yq /usr/local/bin/yq
-          yq --version
-
-      # this step is designed to fail fail before creating clusters
-      - name: Configure AWS credentials (ECR Public)
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ secrets.AWS_ECR_ROLE }}
-          aws-region: us-east-1
-
-      # icr.io/kubecost and icr.io/ibm-finops images are public, but anonymous
-      # pulls from GitHub-hosted runners time out, so authenticate instead.
-      - name: Configure ICR credentials
-        env:
-          IBM_CLOUD_API_KEY: ${{ secrets.IBM_CLOUD_API_KEY }}
-        run: echo "$IBM_CLOUD_API_KEY" | docker login -u iamapikey --password-stdin icr.io
-
-      - name: Verify container images exist
-        run: .github/scripts/check-images.sh full.yaml
 
       # Run Kubeconform on the combined, templatized output across all tested values stored in `full.yaml`.
       # Ensure all the rendered resources are valid.
       - name: Kubeconform
-        uses: docker://ghcr.io/yannh/kubeconform:latest
+        uses: docker://ghcr.io/yannh/kubeconform@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e # v0.8.0
         with:
           entrypoint: /kubeconform
           args: "-summary -ignore-missing-schemas -output text full.yaml"
@@ -102,8 +141,9 @@ jobs:
           helm dependency build kubecost/
           .github/scripts/extra_server_config_test.sh
 
+      # Helm 4 verifies plugins on install, which git-sourced plugins can't support.
       - name: Install helm-unittest plugin
-        run: helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.0
+        run: helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.0 --verify=false
 
       - name: Cluster Controller service account name template tests
         run: helm unittest kubecost/
@@ -123,15 +163,15 @@ jobs:
     name: ${{ matrix.k8s-version.name }} test
     steps:
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Set up chart-testing
-        uses: helm/chart-testing-action@v2.8.0
+        uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
 
       - name: Create KinD cluster
-        uses: helm/kind-action@06c1ae10762d3b9c1644e7fe69596ae519e015a2 #v1.15.0
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 #v1.15.2
         with:
           version: v0.31.0
           node_image: kindest/node:${{ matrix.k8s-version.version }}
@@ -238,7 +278,7 @@ jobs:
           done
 
       - name: Checkout Target Branch
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           path: ./target-branch
@@ -271,13 +311,13 @@ jobs:
         - distribution: openshift
           version: 4.22.0-okd
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
       # Outputs: `cluster-kubeconfig`, `cluster-id`
       - name: Create Cluster
         id: create-cluster
-        uses: replicatedhq/replicated-actions/create-cluster@0fbf5395cf3e8c744f447bbc92b7de9135eead8e # v1.27.1
+        uses: replicatedhq/replicated-actions/create-cluster@ff4efc01746d2f954408e9df1d50530d73274d03 # v1.27.3
         with:
           kubernetes-distribution: ${{ matrix.cluster.distribution }}
           kubernetes-version: ${{ matrix.cluster.version }}
@@ -330,7 +370,7 @@ jobs:
         run: kubectl wait -n kubecost --for=condition=ready pod --selector app.kubernetes.io/name=network-costs --timeout=120s
       - name: Remove Cluster
         id: remove-cluster
-        uses: replicatedhq/replicated-actions/remove-cluster@0fbf5395cf3e8c744f447bbc92b7de9135eead8e # v1.27.1
+        uses: replicatedhq/replicated-actions/remove-cluster@ff4efc01746d2f954408e9df1d50530d73274d03 # v1.27.3
         with:
           api-token: ${{ secrets.REPLICATED_API_TOKEN }}
           cluster-id: ${{ steps.create-cluster.outputs.cluster-id }}
@@ -346,12 +386,12 @@ jobs:
         - distribution: eks
           version: v1.36
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Create Cluster
         id: create-cluster
-        uses: replicatedhq/replicated-actions/create-cluster@0fbf5395cf3e8c744f447bbc92b7de9135eead8e # v1.27.1
+        uses: replicatedhq/replicated-actions/create-cluster@ff4efc01746d2f954408e9df1d50530d73274d03 # v1.27.3
         with:
           kubernetes-distribution: ${{ matrix.cluster.distribution }}
           kubernetes-version: ${{ matrix.cluster.version }}
@@ -378,6 +418,18 @@ jobs:
           helm repo add mcp-kubecost https://kubecost.github.io/mcp-kubecost
           helm repo update
           helm dependency build
+
+          # Fail fast with the reason, instead of a 5-minute "not ready" timeout
+          for image in $(helm template . -f values-eks-cost-monitoring.yaml | grep -oE 'public\.ecr\.aws/[^"[:space:]]+' | sort -u); do
+            # Retry: anonymous public ECR rate-limits reads ("toomanyrequests: Rate exceeded")
+            for _ in 1 2 3; do
+              docker manifest inspect "$image" > /dev/null && continue 2  # found: check the next image
+              sleep 10
+            done
+            echo "::error::Could not read $image from public ECR (see error above). New tags reach public ECR only after a chart release."
+            exit 1
+          done
+
           helm install --wait --wait-for-jobs kubecost . -n kubecost -f values-eks-cost-monitoring.yaml
 
       - name: Wait for ready
@@ -388,7 +440,7 @@ jobs:
         run: kubectl wait -n kubecost --for=condition=ready pod --selector app.kubernetes.io/name=network-costs --timeout=120s
       - name: Remove Cluster
         id: remove-cluster
-        uses: replicatedhq/replicated-actions/remove-cluster@0fbf5395cf3e8c744f447bbc92b7de9135eead8e # v1.27.1
+        uses: replicatedhq/replicated-actions/remove-cluster@ff4efc01746d2f954408e9df1d50530d73274d03 # v1.27.3
         continue-on-error: true
         with:
           api-token: ${{ secrets.REPLICATED_API_TOKEN }}
