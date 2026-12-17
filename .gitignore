@@ -9,3 +9,13 @@ kubecost/charts/*.tgz
 gke_gcloud_auth_plugin_cache
 temp/
 cost-analyzer/
+kubecost/charts/.helm_ls_cache
+.bobtmp/
+.helm-render/
+.agents/tasks/
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.worktree/

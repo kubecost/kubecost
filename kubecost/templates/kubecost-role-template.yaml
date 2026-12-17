@@ -13,17 +13,4 @@ rules:
       - pods
     verbs:
       - list
-  - apiGroups:
-      - ''
-    resources:
-      - configmaps
-      - secrets
-    verbs:
-      - get
-      - list
-      - watch
-      - create
-      - update
-      - patch
-      - delete
 {{- end }}

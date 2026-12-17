@@ -83,6 +83,21 @@ spec:
           value: {{ (quote .Values.networkCosts.leaderKubernetesWatcher) }}
         - name: USE_HOST_NODE_NETWORK_MAP
           value: {{ (quote .Values.networkCosts.hostNodeNetworkMap) }}
+        - name: ROUTE_REFRESH_INTERVAL
+          value: {{ (quote .Values.networkCosts.routeRefreshInterval) }}
+        - name: CONNTRACK_REFRESH_INTERVAL
+          value: {{ (quote .Values.networkCosts.conntrackRefreshInterval) }}
+        {{- if .Values.networkCosts.storageConfig }}
+        - name: STORAGE_CONFIG_PATH
+          value: /network-costs/secret/storage.yaml
+        {{- else if or (.Values.global.federatedStorage).config (.Values.global.federatedStorage).existingSecret }}
+        - name: STORAGE_CONFIG_PATH
+          value: /network-costs/federated-store/{{ include "kubecost.federatedStorage.fileName" . }}
+        {{- end }}
+        {{- if .Values.networkCosts.natGatewayConfig }}
+        - name: NAT_GATEWAY_CONFIG_PATH
+          value: /network-costs/secret/nat-gateway.yaml
+        {{- end }}
         {{- if .Values.networkCosts.healthCheckProbes }}
         {{- toYaml .Values.networkCosts.healthCheckProbes | nindent 8 }}
         {{- end }}
@@ -100,11 +115,19 @@ spec:
         - mountPath: /network-costs/config
           name: network-costs-config
         {{- end }}
+        {{- if or .Values.networkCosts.storageConfig .Values.networkCosts.natGatewayConfig }}
+        - mountPath: /network-costs/secret
+          name: network-costs-secret
+          readOnly: true
+        {{- end }}
+        {{- if and (not .Values.networkCosts.storageConfig) (or (.Values.global.federatedStorage).config (.Values.global.federatedStorage).existingSecret) }}
+        - mountPath: /network-costs/federated-store
+          name: network-costs-federated-store
+          readOnly: true
+        {{- end }}
+        {{- if .Values.networkCosts.securityContext }}
         securityContext:
-          privileged: true  # Required
-          runAsUser: 0  # Required
-        {{- if .Values.networkCosts.additionalSecurityContext }}
-        {{- toYaml .Values.networkCosts.additionalSecurityContext | nindent 10 }}
+          {{- toYaml .Values.networkCosts.securityContext | nindent 10 }}
         {{- end }}
         ports:
         - name: http-server
@@ -128,6 +151,16 @@ spec:
       - name: network-costs-config
         configMap:
           name: network-costs-config
+      {{- end }}
+      {{- if or .Values.networkCosts.storageConfig .Values.networkCosts.natGatewayConfig }}
+      - name: network-costs-secret
+        secret:
+          secretName: network-costs-secret
+      {{- end }}
+      {{- if and (not .Values.networkCosts.storageConfig) (or (.Values.global.federatedStorage).config (.Values.global.federatedStorage).existingSecret) }}
+      - name: network-costs-federated-store
+        secret:
+          secretName: {{ include "kubecost.federatedStorage.secretName" . | trim }}
       {{- end }}
       {{- if .Values.networkCosts.hostProc }}
       - name: host-proc
