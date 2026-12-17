@@ -49,6 +49,8 @@ spec:
         fsGroup: 1001
       {{- end }}
       restartPolicy: Always
+      # The local object store does not call the Kubernetes API.
+      automountServiceAccountToken: false
       volumes:
         - name: file-storage
           {{- if ((.Values.localStore).persistentVolume).enabled }}

@@ -56,6 +56,8 @@ spec:
       {{- end }}
       restartPolicy: Always
       serviceAccountName: {{ include "kubecost.serviceAccountName" . }}
+      # The frontend only serves static files and proxies to other services.
+      automountServiceAccountToken: false
       volumes:
         - name: tmp
           emptyDir: {}

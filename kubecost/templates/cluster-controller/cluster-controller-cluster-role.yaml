@@ -76,11 +76,11 @@ rules:
   {{- if .Values.clusterController.rbac.namespaceTurndown }}
   - apiGroups: ['']
     resources: ['namespaces']
-    verbs: ['list', 'get', 'delete']
+    verbs: ['get', 'delete']
   {{- end }}
   {{- if .Values.clusterController.rbac.resourceQuotaRightSizing }}
   - apiGroups: [ '' ]
     resources: [ 'resourcequotas' ]
-    verbs: [ 'get', 'list', 'create', 'patch' ]
+    verbs: [ 'get', 'create', 'patch' ]
   {{- end }}
 {{- end }}

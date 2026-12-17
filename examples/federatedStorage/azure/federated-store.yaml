@@ -2,5 +2,6 @@ type: AZURE
 config:
   storage_account: kubecost-multi-cluster-storage
   container: ""
-  ## keys are not required when using assumed roles
-  storage_account_key: ""
+  ## No storage_account_key: use Azure Workload Identity instead.
+  ## Annotate the Kubecost service accounts with azure.workload.identity/client-id
+  ## and label the pods azure.workload.identity/use: "true".
