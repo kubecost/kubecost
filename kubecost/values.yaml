@@ -22,8 +22,7 @@ global:
     #       bucket: ibm-kubecost-unified-agent-demo-data
     #       endpoint: s3.amazonaws.com
     #       region: us-west-2
-    #       access_key: xxx
-    #       secret_key: xxx
+    #       aws_sdk_auth: true  # use workload identity (IRSA); set access_key and secret_key instead only if you cannot
     existingSecret: ""
     # If you want to use a different file name for the federated storage config, you can set the fileName value.
     fileName: federated-store.yaml  # set this value to change what the file name for the yaml config is
@@ -1466,79 +1465,59 @@ cloudCost:
   ## define the cloud integration information directly in the values file. This will result in a new Secret being created
   ## named `cloud-integration` in the release Namespace. It is mutually exclusive with the cloudIntegrationSecret where only one must be defined.
   cloudIntegrationJSON: ""
+  ## Prefer workload identity over keys: use an authorizer that needs no secret and annotate the cloud cost
+  ## service account (see cloudCost.serviceAccount.annotations). The example below uses one per cloud.
   # cloudIntegrationJSON: |-
   #   {
-  #   "aws": {
-  #     "athena": [
-  #       {
-  #         "bucket": "<ATHENA_BUCKET_NAME>",
-  #         "region": "<ATHENA_REGION>",
-  #         "database": "<ATHENA_DATABASE>",
-  #         "table": "<ATHENA_TABLE>",
-  #         "workgroup": "<ATHENA_WORKGROUP>",
-  #         "account": "<ACCOUNT_NUMBER>",
-  #         "authorizer": {
-  #           "authorizerType": "AWSAccessKey",
-  #           "id": "<ACCESS_KEY_ID>",
-  #           "secret": "<ACCESS_KEY_SECRET>"
+  #     "aws": {
+  #       "athena": [
+  #         {
+  #           "bucket": "<ATHENA_BUCKET_NAME>",
+  #           "region": "<ATHENA_REGION>",
+  #           "database": "<ATHENA_DATABASE>",
+  #           "table": "<ATHENA_TABLE>",
+  #           "workgroup": "<ATHENA_WORKGROUP>",
+  #           "account": "<ACCOUNT_NUMBER>",
+  #           "authorizer": {
+  #             "authorizerType": "AWSServiceAccount"
+  #           }
   #         }
-  #       }
-  #     ]
-  #   },
-  #   "azure": {
-  #     "storage": [
-  #       {
-  #         "subscriptionID": "<SUBSCRIPTON_ID>",
-  #         "account": "<STORAGE_ACCOUNT>",
-  #         "container": "<STORAGE_CONTAINER>",
-  #         "path": "<CONTAINER_PATH>",
-  #         "cloud": "<CLOUD>",
-  #         "authorizer": {
-  #           "accessKey": "<STORAGE_ACCESS_KEY>",
+  #       ]
+  #     },
+  #     "azure": {
+  #       "storage": [
+  #         {
+  #           "subscriptionID": "<SUBSCRIPTION_ID>",
   #           "account": "<STORAGE_ACCOUNT>",
-  #           "authorizerType": "AzureAccessKey"
+  #           "container": "<STORAGE_CONTAINER>",
+  #           "path": "<CONTAINER_PATH>",
+  #           "cloud": "<CLOUD>",
+  #           "authorizer": {
+  #             "authorizerType": "AzureDefaultCredential"
+  #           }
   #         }
-  #       },
-  #       {
-  #         "subscriptionID": "<SUBSCRIPTION_ID>",
-  #         "account": "<STORAGE_ACCOUNT>",
-  #         "container": "<EXPORT_CONTAINER>",
-  #         "path": "",
-  #         "cloud": "<CLOUD>",
-  #         "authorizer": {
-  #           "accessKey": "<ACCOUNT_ACCESS_KEY>",
-  #           "account": "<STORAGE_ACCOUNT>",
-  #           "authorizerType": "AzureAccessKey"
-  #         }
-  #       }
-  #     ]
-  #   },
+  #       ]
+  #     },
   #     "gcp": {
   #       "bigQuery": [
   #         {
   #           "projectID": "<GCP_PROJECT_ID>",
-  #           "dataset": "detailedbilling",
-  #           "table": "gcp_billing_export_resource_v1_0121AC_C6F51B_690771",
+  #           "dataset": "<DATASET>",
+  #           "table": "<TABLE>",
   #           "authorizer": {
-  #             "authorizerType": "GCPServiceAccountKey",
-  #             "key": {
-  #               "type": "service_account",
-  #               "project_id": "<GCP_PROJECT_ID>",
-  #               "private_key_id": "<PRIVATE_KEY_ID>",
-  #               "private_key": "<PRIVATE_KEY>",
-  #               "client_email": "<CLIENT_EMAIL>",
-  #               "client_id": "<CLIENT_ID>",
-  #               "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-  #               "token_uri": "https://oauth2.googleapis.com/token",
-  #               "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-  #               "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/<CERT_NAME>"
-  #               }
-  #             }
+  #             "authorizerType": "GCPWorkloadIdentity"
   #           }
-  #         ]
-  #       }
+  #         }
+  #       ]
   #     }
-
+  #   }
+  #
+  ## Only if workload identity is not available, an authorizer with a key can be used instead. These store a
+  ## secret in the cluster, so prefer pointing cloudIntegrationSecret at a Secret you manage over putting the
+  ## key in this file:
+  ##   AWS:   { "authorizerType": "AWSAccessKey", "id": "<ACCESS_KEY_ID>", "secret": "<ACCESS_KEY_SECRET>" }
+  ##   Azure: { "authorizerType": "AzureAccessKey", "account": "<STORAGE_ACCOUNT>", "accessKey": "<STORAGE_ACCESS_KEY>" }
+  ##   GCP:   { "authorizerType": "GCPServiceAccountKey", "key": { <service account key JSON> } }
 
   resources: {}
     # requests:
@@ -1549,8 +1528,28 @@ cloudCost:
   queryWindowDays: "7"
   runWindowDays: "3"
 
-  ## By default, the cloud cost pod will use the same service account as the aggregator pod.
-  ## This can be overridden to use a different service account.
+  ## Service account for the cloud cost pod. Cloud cost has its own service account so that the cloud
+  ## role used to read billing data is not shared with the aggregator and frontend pods.
+  ## If serviceAccount.create is false, the cloud cost pod uses the shared Kubecost service account instead.
+  serviceAccount:
+    ## @param cloudCost.serviceAccount.create Whether to create a dedicated service account for cloud cost
+    create: true
+
+    ## @param cloudCost.serviceAccount.name The name of the service account to use for cloud cost
+    ## Defaults to <release>-cloud-cost. Set this to use a service account you manage yourself (and set create to false).
+    name: ""
+
+    ## @param cloudCost.serviceAccount.annotations Annotations for the cloud cost service account
+    ## Grant access to your billing data without storing a key in the cloud integration:
+    ##   AWS (IRSA):                  eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT_ID:role/ROLE_NAME
+    ##   GCP (Workload Identity):     iam.gke.io/gcp-service-account: SA_NAME@PROJECT_ID.iam.gserviceaccount.com
+    ##   Azure (Workload Identity):   azure.workload.identity/client-id: CLIENT_ID
+    ##                                (Azure also needs the pod label azure.workload.identity/use: "true", for example through global.additionalLabels)
+    ## If this is empty, the global serviceAccount.annotations are used. Setting it replaces them rather than
+    ## adding to them, so the cloud role must also cover anything else cloud cost reads from your cloud account.
+    annotations: {}
+
+  ## Deprecated: use serviceAccount.name. Still honored when set.
   serviceAccountName: ""
 
   readinessProbe:
@@ -1625,6 +1624,12 @@ clusterController:
   resources: {}
   affinity: {}
   nodeSelector: {}
+
+  ## Name of an existing Secret holding a GCP service account key (service-key.json) and/or a kubecostAPIKey.
+  ## Off by default: no key file is mounted and GOOGLE_APPLICATION_CREDENTIALS is not set. Prefer workload identity
+  ## through clusterController.serviceAccount.annotations. The Secret is mounted at /var/keys when this is set.
+  # secretName: cluster-controller-service-key
+
   ## A separate bucket config specific to action storage can alternatively be supplied via a Secret or a yaml block
   ## The name of the Secret containing the bucket config. The contents should be stored under a key named actions-store.yaml
   # storageConfigSecret: actions-store
@@ -1637,33 +1642,24 @@ clusterController:
   #     bucket: kubecost-actions-storage-bucket
   #     endpoint: s3.amazonaws.com
   #     region: us-east-1
-  #     # best practice is to use pod identities to access AWS resources. Otherwise it is possible to use an access_key and secret_key
-  #     access_key: "<your-access-key>"
-  #     secret_key: "<your-secret-key>"
+  #     # Use workload identity (IRSA or EKS Pod Identity) so no key is stored. Annotate
+  #     # clusterController.serviceAccount.annotations with the role, and leave the keys out.
+  #     aws_sdk_auth: true
+  #     # Only if workload identity is not available: access_key and secret_key
   # # AZURE EXAMPLE
   #   type: AZURE
   #   config:
   #     storage_account: ""
-  #     storage_account_key: ""
   #     container: ""
   #     max_retries: 0
+  #     # Leave storage_account_key out and use Azure Workload Identity (client-id annotation on
+  #     # clusterController.serviceAccount.annotations, plus the pod label azure.workload.identity/use: "true").
   # # GCP EXAMPLE
   #   type: GCS
   #   config:
   #     bucket: kubecost-actions-storage-bucket
-  #     service_account: |-
-  #       {
-  #         "type": "service_account",
-  #         "project_id": "...",
-  #         "private_key_id": "...",
-  #         "private_key": "...",
-  #         "client_email": "...",
-  #         "client_id": "...",
-  #         "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-  #         "token_uri": "https://oauth2.googleapis.com/token",
-  #         "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-  #         "client_x509_cert_url": ""
-  #       }
+  #     # Leave service_account out and use GKE Workload Identity (iam.gke.io/gcp-service-account annotation on
+  #     # clusterController.serviceAccount.annotations). Application default credentials are used when it is empty.
 
   # If an enterprise v2 license is configured, actions will sign configuration files pushed to the store with that license
   # The cluster controller will be able to validate these files automatically
@@ -1679,7 +1675,9 @@ clusterController:
     # In 3.x, only containerRequestRightSizing, resourceQuotaRightSizing, and namespaceTurndown are supported, all other features are in progress.
     containerRequestRightSizing: true
     resourceQuotaRightSizing: true
-    namespaceTurndown: true
+    # Namespace turndown can delete any namespace in the cluster, so it is off by default.
+    # Set this to true to use the namespace turndown action.
+    namespaceTurndown: false
     clusterRightSizing: false
     clusterTurndown: false
 

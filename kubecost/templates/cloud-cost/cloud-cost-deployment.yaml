@@ -52,6 +52,9 @@ spec:
       {{- end }}
       restartPolicy: Always
       serviceAccountName: {{ include "kubecost.cloudCost.serviceAccountName" . }}
+      # Cloud cost does not call the Kubernetes API. Cloud credentials come from the
+      # workload identity webhook, which projects its own token.
+      automountServiceAccountToken: false
       volumes:
         - name: federated-storage-config
           secret:

@@ -59,9 +59,22 @@ support templating a chart which uses the lookup function.
 {{ include "kubecost.cloudCost.fullname" . }}
 {{- end -}}
 
+{{/*
+Cloud cost runs under its own service account so that a cloud role granted for
+billing access (IRSA, GKE Workload Identity, Azure Workload Identity) is not
+shared with the aggregator and frontend pods. Precedence:
+  1. cloudCost.serviceAccount.name
+  2. cloudCost.serviceAccountName (older value, still honored)
+  3. a dedicated "<release>-cloud-cost" account, when this chart manages service accounts
+  4. the shared Kubecost service account (when serviceAccount.create is false, i.e. bring your own)
+*/}}
 {{- define "kubecost.cloudCost.serviceAccountName" -}}
-{{- if .Values.cloudCost.serviceAccountName -}}
+{{- if (.Values.cloudCost.serviceAccount).name -}}
+    {{ .Values.cloudCost.serviceAccount.name }}
+{{- else if .Values.cloudCost.serviceAccountName -}}
     {{ .Values.cloudCost.serviceAccountName }}
+{{- else if and .Values.serviceAccount.create (.Values.cloudCost.serviceAccount).create -}}
+    {{ include "kubecost.cloudCost.fullname" . }}
 {{- else -}}
     {{ template "kubecost.serviceAccountName" . }}
 {{- end -}}
@@ -92,34 +105,33 @@ Please use this output to create a cloud-integration.json config. See:
 <https://www.ibm.com/docs/en/kubecost/self-hosted/3.x?topic=installation-cloud-billing-integrations>
 for more information
 
+This uses the AWS service account (IRSA) authorizer, so no access key is needed. Annotate the cloud cost
+service account with your role (cloudCost.serviceAccount.annotations, eks.amazonaws.com/role-arn).
+If you must keep using an access key, replace the authorizer with
+{ "authorizerType": "AWSAccessKey", "id": "<ACCESS_KEY_ID>", "secret": "<ACCESS_KEY_SECRET>" }.
+
 {
     "aws": {
-        athena: [
-            "bucket": "{{ .Values.kubecostProductConfigs.athenaBucketName }}",
-            "region": "{{ .Values.kubecostProductConfigs.athenaRegion }}",
-            "database": "{{ .Values.kubecostProductConfigs.athenaDatabase }}",
-            "table": "{{ .Values.kubecostProductConfigs.athenaTable }}",
-            "projectID": "{{ .Values.kubecostProductConfigs.athenaProjectID }}",
-            "workgroup": "{{ default "primary" (.Values.kubecostProductConfigs).athenaWorkgroup }}",
-            "authorizer": {
+        "athena": [
+            {
+                "bucket": "{{ .Values.kubecostProductConfigs.athenaBucketName }}",
+                "region": "{{ .Values.kubecostProductConfigs.athenaRegion }}",
+                "database": "{{ .Values.kubecostProductConfigs.athenaDatabase }}",
+                "table": "{{ .Values.kubecostProductConfigs.athenaTable }}",
+                "projectID": "{{ .Values.kubecostProductConfigs.athenaProjectID }}",
+                "workgroup": "{{ default "primary" (.Values.kubecostProductConfigs).athenaWorkgroup }}",
                 {{- if (.Values.kubecostProductConfigs).masterPayerARN }}
-                "authorizerType": "AWSAssumeRole",
-                "roleARN": "{{ .Values.kubecostProductConfigs.masterPayerARN }}"
-                "authorizer" {
-                    {{- if  and ((.Values.kubecostProductConfigs).awsServiceKeyName) ((.Values.kubecostProductConfigs).awsServiceKeyPassword) }}
-                    "authorizerType": "AWSAccessKey",
-                    "id": "{{ .Values.kubecostProductConfigs.awsServiceKeyName }}",
-                    "secret": "{{ .Values.kubecostProductConfigs.awsServiceKeyPassword }}"
-                    {{- else }}
-                    "authorizerType": "AWSServiceAccount",
-                    {{- end }}
+                "authorizer": {
+                    "authorizerType": "AWSAssumeRole",
+                    "roleARN": "{{ .Values.kubecostProductConfigs.masterPayerARN }}",
+                    "authorizer": {
+                        "authorizerType": "AWSServiceAccount"
+                    }
                 }
-                {{- else if  and ((.Values.kubecostProductConfigs).awsServiceKeyName) ((.Values.kubecostProductConfigs).awsServiceKeyPassword) }}
-                "authorizerType": "AWSAccessKey",
-                "id": "{{ .Values.kubecostProductConfigs.awsServiceKeyName }}",
-                "secret": "{{ .Values.kubecostProductConfigs.awsServiceKeyPassword }}"
                 {{- else }}
-                "authorizerType": "AWSServiceAccount",
+                "authorizer": {
+                    "authorizerType": "AWSServiceAccount"
+                }
                 {{- end }}
             }
         ]
@@ -139,16 +151,20 @@ Please use this output to create a cloud-integration.json config. See:
 <https://www.ibm.com/docs/en/kubecost/self-hosted/3.x?topic=installation-cloud-billing-integrations>
 for more information
 
+This uses the GCP Workload Identity authorizer, so no service account key is needed. Annotate the cloud cost
+service account with your Google service account (cloudCost.serviceAccount.annotations, iam.gke.io/gcp-service-account).
+If you must keep using a key, replace the authorizer with
+{ "authorizerType": "GCPServiceAccountKey", "key": <Service-Account-Key-JSON> }.
+
 {
     "gcp": {
-        bigQuery: [
+        "bigQuery": [
             {
                 "dataset": "{{ .Values.kubecostProductConfigs.bigQueryBillingDataDataset }}",
                 "table": "{{ .Values.kubecostProductConfigs.bigQueryBillingDataTable }}",
                 "projectID": "{{ .Values.kubecostProductConfigs.projectID }}",
                 "authorizer": {
-                    "authorizerType": "GCPServiceAccountKey",
-                    "key": <Service-Account-Key-JSON>
+                    "authorizerType": "GCPWorkloadIdentity"
                 }
             }
         ]
@@ -169,6 +185,12 @@ Please use this output to create a cloud-integration.json config. See:
 <https://www.ibm.com/docs/en/kubecost/self-hosted/3.x?topic=installation-cloud-billing-integrations>
 for more information
 
+This uses the Azure default credential authorizer, so no storage key is needed. Use Azure Workload Identity:
+annotate the cloud cost service account with the client ID (cloudCost.serviceAccount.annotations,
+azure.workload.identity/client-id) and label the pod azure.workload.identity/use: "true".
+If you must keep using a storage key, replace the authorizer with
+{ "authorizerType": "AzureAccessKey", "account": "<STORAGE_ACCOUNT>", "accessKey": "<STORAGE_ACCESS_KEY>" }.
+
 {
     "azure": {
         "storage": [
@@ -176,13 +198,10 @@ for more information
                 "container": "{{ .Values.kubecostProductConfigs.azureStorageContainer }}",
                 "subscriptionID": "{{ .Values.kubecostProductConfigs.azureSubscriptionID }}",
                 "account": "{{ .Values.kubecostProductConfigs.azureStorageAccount }}",
-                "azureStorageAccessKey": "{{ .Values.kubecostProductConfigs.azureStorageKey }}",
                 "path": "{{ .Values.kubecostProductConfigs.azureContainerPath }}",
-                "cloud": "{{ .Values.kubecostProductConfigs.azureCloud }}"
+                "cloud": "{{ .Values.kubecostProductConfigs.azureCloud }}",
                 "authorizer": {
-                    "authorizerType": "AzureAccessKey",
-                    "account": "{{ .Values.kubecostProductConfigs.azureStorageAccount }}",
-                    "accessKey": "{{ .Values.kubecostProductConfigs.azureStorageKey }}"
+                    "authorizerType": "AzureDefaultCredential"
                 }
             }
         ]

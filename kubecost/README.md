@@ -28,6 +28,12 @@ Additionally, see the root of the chart for examples of commonly changed values 
 | `serviceMonitor.relabelings`                  | Sets Prometheus metric_relabel_configs on the scrape job                                                                                                            | `[]`                                                  |
 | `serviceMonitor.metricRelabelings`            | Sets Prometheus relabel_configs on the scrape job                                                                                                                   | `[]`                                                  |
 | `serviceAccount.create`                       | Set this to `false` if you want to create the service account `kubecost-kubecost` on your own                                                                       | `true`                                                |
+| `serviceAccount.annotations`                  | Annotations for the shared Kubecost service account (aggregator, frontend). Also the fallback for `cloudCost.serviceAccount.annotations`                          | `{}`          |
+| `cloudCost.serviceAccount.create`             | Create a dedicated service account for cloud cost. If `serviceAccount.create` is `false`, cloud cost uses the shared service account                              | `true`        |
+| `cloudCost.serviceAccount.name`               | Use a service account you manage for cloud cost (set `create` to `false`). Defaults to `<release>-cloud-cost`                                                      | `""`          |
+| `cloudCost.serviceAccount.annotations`        | Annotations for the cloud cost service account, such as an IRSA role ARN. Replaces `serviceAccount.annotations` for this account when set                          | `{}`          |
+| `clusterController.rbac.namespaceTurndown`    | Grants cluster controller permission to get and delete namespaces. Needed only for the namespace turndown action                                                   | `false`       |
+| `clusterController.secretName`                | Existing Secret mounted at `/var/keys` (a GCP `service-key.json` and/or `kubecostAPIKey`). Nothing is mounted when unset                                           | `""`          |
 | `tolerations`                                 | node taints to tolerate                                                                                                                                             | `[]`                                                  |
 | `affinity`                                    | pod affinity                                                                                                                                                        | `{}`                                                  |
 | `kubecostProductConfigs.productKey.mountPath` | Use instead of `kubecostProductConfigs.productKey.secretname` to declare the path at which the product key file is mounted (eg. by a secrets provisioner)           | `N/A`                                                 |
@@ -51,6 +57,18 @@ Additionally, see the root of the chart for examples of commonly changed values 
 | `mcp.persistence.enabled`                     | OAuth state PVC. `null` creates it only when `authMode` is `oidc`; `true` always; `false` never                                                                     | `null`                                                |
 | `mcp.persistence.storageClass`                | StorageClass for the OAuth PVC. Falls back to `global.defaultStorageClass`, then the cluster default                                                                | `""`                                                  |
 | `mcp.nodeSelector` / `mcp.tolerations` / `mcp.affinity` | Scheduling for the MCP pod. The top-level `nodeSelector` does not cross the subchart boundary                                                              | `{}` / `[]` / `{}`                                    |
+
+## Workload identity
+
+Prefer workload identity over keys for anything that reads from your cloud account. The cloud billing integration (`cloudCost.cloudIntegrationJSON` or `cloudCost.cloudIntegrationSecret`) accepts keyless authorizers, and the federated storage config accepts an empty key section.
+
+| Cloud | Authorizer in the cloud integration | Annotation on the service account | Also needed |
+| ----- | ----------------------------------- | --------------------------------- | ----------- |
+| AWS (IRSA) | `AWSServiceAccount` | `eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT_ID:role/ROLE_NAME` | An IAM role that trusts the cluster's OIDC provider for the service account |
+| GCP | `GCPWorkloadIdentity` | `iam.gke.io/gcp-service-account: SA_NAME@PROJECT_ID.iam.gserviceaccount.com` | `roles/iam.workloadIdentityUser` on the Google service account for the Kubernetes service account |
+| Azure | `AzureDefaultCredential` | `azure.workload.identity/client-id: CLIENT_ID` | The pod label `azure.workload.identity/use: "true"` (for example through `global.additionalLabels`) and a federated credential |
+
+Put the billing role on `cloudCost.serviceAccount.annotations` so only the cloud cost pod can use it. Annotations on `serviceAccount.annotations` apply to the aggregator and frontend as well. Cluster controller has its own `clusterController.serviceAccount.annotations`.
 
 ## MCP server
 
