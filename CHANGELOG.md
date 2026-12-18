@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `kubecostProductConfigs.labelMappingConfigs`, `sharedOverhead`, `sharedNamespaces`, `sharedLabelNames`, `sharedLabelValues` and `shareTenancyCosts` no longer have defaults in `values.yaml`, so they're managed in the UI. Setting any of them makes all of them read-only in the UI
 - Bump the `mcp-kubecost` subchart to 0.18.2 (#4954). `mcp.image.registry` is now honored instead of always being overridden by `global.imageRegistry`
 - SMTP configuration through `kubecostProductConfigs.smtp` is available in all editions. Kubecost's built-in email service stops working on 2026-11-30 (#4945)
+- The frontend nginx now proxies `GET /forecasting/anomaly/detect` to the aggregator (authenticated listener, same as `/model/`) instead of the forecasting pod, so the Anomalies page respects RBAC Teams allocation and cloud-cost filters. Requires an aggregator that serves `/anomaly/detect`. Deployments that set `frontend.nginxConfigMapName` supply their own nginx config and must add this location themselves (KCM-6595)
 
 ### Fixed
 
