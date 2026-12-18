@@ -919,7 +919,7 @@ networkCosts:
   image:
     registry: null  # Default is "icr.io". null, not "", so Dependabot can track the tag
     repository: kubecost/network-costs
-    tag: v0.19.10
+    tag: v0.19.11
   imagePullPolicy: IfNotPresent
 
   updateStrategy:
