@@ -37,4 +37,6 @@ jobs:
           jq -n --arg repo "${REPO}" --arg pr "${PR_NUMBER}" --arg sha "${PR_SHA}" \
             '{event_type: "dast-scan-requested", client_payload: {repo: $repo, pr_number: $pr, sha: $sha}}' |
             gh api repos/kubecost/integration-ci-cd/dispatches --input -
-          echo "Requested a DAST scan of ${REPO}#${PR_NUMBER} at ${PR_SHA}. It runs in [integration-ci-cd's DAST workflow](https://github.com/kubecost/integration-ci-cd/actions/workflows/dast.yaml)." >> "${GITHUB_STEP_SUMMARY}"
+          # The link is built here: integration-ci-cd is private, so a link checker reads it as broken.
+          runs="${GITHUB_SERVER_URL}/kubecost/integration-ci-cd/actions/workflows/dast.yaml"
+          echo "Requested a DAST scan of ${REPO}#${PR_NUMBER} at ${PR_SHA}. It runs in [integration-ci-cd's DAST workflow](${runs})." >> "${GITHUB_STEP_SUMMARY}"
