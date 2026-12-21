@@ -1,0 +1,40 @@
+name: DAST scan requested
+# The dast_scan_requested label asks kubecost/integration-ci-cd's DAST workflow to scan this pull
+# request: this repo's build of it, and main of the other Kubecost repos. integration-ci-cd picks
+# the passes (dast/pr-target.sh there). The run shows in integration-ci-cd's Actions as
+# "DAST of kubecost/<repo>#<number>". To scan again, remove the label and add it again.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  request:
+    name: Request the DAST scan
+    # A fork's pull request gets no secrets to send the request with.
+    if: >-
+      github.event.label.name == 'dast_scan_requested'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Mint a token for integration-ci-cd
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.KC_ACTIONS_BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.KC_ACTIONS_BOT_APP_PRIVATE_KEY }}
+          repositories: integration-ci-cd
+
+      - name: Send the request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.event.repository.name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          jq -n --arg repo "${REPO}" --arg pr "${PR_NUMBER}" --arg sha "${PR_SHA}" \
+            '{event_type: "dast-scan-requested", client_payload: {repo: $repo, pr_number: $pr, sha: $sha}}' |
+            gh api repos/kubecost/integration-ci-cd/dispatches --input -
+          echo "Requested a DAST scan of ${REPO}#${PR_NUMBER} at ${PR_SHA}. It runs in [integration-ci-cd's DAST workflow](https://github.com/kubecost/integration-ci-cd/actions/workflows/dast.yaml)." >> "${GITHUB_STEP_SUMMARY}"
