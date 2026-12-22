@@ -22,10 +22,6 @@
 {{- default "aggregator" | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{- define "kubecost.aggregator.cm.helmvalues.name" -}}
-{{- printf "helm-values-%s" .Release.Name | trunc 63 | trimSuffix "-" -}}
-{{- end -}}
-
 {{- define "kubecost.aggregator.fullname" -}}
 {{- printf "%s-%s" .Release.Name "aggregator" | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
