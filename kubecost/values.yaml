@@ -1122,7 +1122,7 @@ forecasting:
   image:
     registry: ""  # Default is "icr.io"
     repository: kubecost/modeling
-    tag: v0.2.7
+    tag: v0.2.8
   imagePullPolicy: IfNotPresent
 
   # Resource specification block for the forecasting container.
