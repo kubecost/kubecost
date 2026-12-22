@@ -7,7 +7,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.4.0-rc.0
-    created: "2026-12-22T00:01:45.329083694Z"
+    created: "2026-12-22T14:03:55.653098706Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -31,8 +31,33 @@ entries:
         - name: Homepage
           url: https://www.kubecost.com
     apiVersion: v2
+    appVersion: 3.3.3-rc.4
+    created: "2026-12-22T14:03:55.643603427Z"
+    dependencies:
+    - alias: finopsagent
+      condition: finopsagent.enabled
+      name: finops-agent
+      repository: https://kubecost.github.io/finops-agent-chart
+      version: v1.0.35
+    - alias: mcp
+      condition: mcp.enabled,aggregator.enabled
+      name: mcp-kubecost
+      repository: https://kubecost.github.io/mcp-kubecost
+      version: 0.17.6
+    description: Kubecost Helm chart - monitor your cloud costs!
+    digest: e9e54d82174dfcd2e217e3b409dd232e5b97b4517df8179a3309206889e8ed27
+    icon: https://raw.githubusercontent.com/kubecost/.github/9602bea0c06773da66ba43cb9ce5e1eb2b797c32/kubecost_logo.png
+    name: kubecost
+    urls:
+    - kubecost-3.3.3-rc.4.tgz
+    version: 3.3.3-rc.4
+  - annotations:
+      artifacthub.io/links: |
+        - name: Homepage
+          url: https://www.kubecost.com
+    apiVersion: v2
     appVersion: 3.3.3-rc.3
-    created: "2026-12-22T00:01:45.320450173Z"
+    created: "2026-12-22T14:03:55.634672748Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -57,7 +82,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.3-rc.2
-    created: "2026-12-22T00:01:45.312294809Z"
+    created: "2026-12-22T14:03:55.625459649Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -82,7 +107,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.3-rc.1
-    created: "2026-12-22T00:01:45.30422497Z"
+    created: "2026-12-22T14:03:55.617198177Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -107,7 +132,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.2
-    created: "2026-12-22T00:01:45.296393464Z"
+    created: "2026-12-22T14:03:55.608017476Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -132,7 +157,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.2-rc.3
-    created: "2026-12-22T00:01:45.288528087Z"
+    created: "2026-12-22T14:03:55.598176592Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -157,7 +182,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.2-rc.2
-    created: "2026-12-22T00:01:45.280961643Z"
+    created: "2026-12-22T14:03:55.588777506Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -182,7 +207,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.2-rc.1
-    created: "2026-12-22T00:01:45.272994145Z"
+    created: "2026-12-22T14:03:55.579248797Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -207,7 +232,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.2-rc.0
-    created: "2026-12-22T00:01:45.26507531Z"
+    created: "2026-12-22T14:03:55.569972073Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -232,7 +257,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.1
-    created: "2026-12-22T00:01:45.257088244Z"
+    created: "2026-12-22T14:03:55.561569731Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -257,7 +282,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.1-rc.5
-    created: "2026-12-22T00:01:45.249396584Z"
+    created: "2026-12-22T14:03:55.552546425Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -282,7 +307,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.1-rc.4
-    created: "2026-12-22T00:01:45.241453122Z"
+    created: "2026-12-22T14:03:55.543510069Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -307,7 +332,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.1-rc.3
-    created: "2026-12-22T00:01:45.233636928Z"
+    created: "2026-12-22T14:03:55.533945897Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -332,7 +357,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.1-rc.2
-    created: "2026-12-22T00:01:45.225953Z"
+    created: "2026-12-22T14:03:55.523878606Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -357,7 +382,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.1-rc.1
-    created: "2026-12-22T00:01:45.218099391Z"
+    created: "2026-12-22T14:03:55.513729353Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -382,7 +407,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.1-rc.0
-    created: "2026-12-22T00:01:45.210356816Z"
+    created: "2026-12-22T14:03:55.503059955Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -407,7 +432,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0
-    created: "2026-12-22T00:01:45.202483358Z"
+    created: "2026-12-22T14:03:55.493468944Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -432,7 +457,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.14
-    created: "2026-12-22T00:01:45.131669733Z"
+    created: "2026-12-22T14:03:55.409066701Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -457,7 +482,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.13
-    created: "2026-12-22T00:01:45.123544503Z"
+    created: "2026-12-22T14:03:55.399480967Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -482,7 +507,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.12
-    created: "2026-12-22T00:01:45.115168292Z"
+    created: "2026-12-22T14:03:55.390005317Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -507,7 +532,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.11
-    created: "2026-12-22T00:01:45.107182768Z"
+    created: "2026-12-22T14:03:55.380252875Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -532,7 +557,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.10
-    created: "2026-12-22T00:01:45.098466545Z"
+    created: "2026-12-22T14:03:55.370507243Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -557,7 +582,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.9
-    created: "2026-12-22T00:01:45.194643079Z"
+    created: "2026-12-22T14:03:55.48389718Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -582,7 +607,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.8
-    created: "2026-12-22T00:01:45.187533518Z"
+    created: "2026-12-22T14:03:55.474388952Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -607,7 +632,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.7
-    created: "2026-12-22T00:01:45.179902197Z"
+    created: "2026-12-22T14:03:55.464868665Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -632,7 +657,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.6
-    created: "2026-12-22T00:01:45.172370294Z"
+    created: "2026-12-22T14:03:55.455480536Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -657,7 +682,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.5
-    created: "2026-12-22T00:01:45.163932502Z"
+    created: "2026-12-22T14:03:55.446519802Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -682,7 +707,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.4
-    created: "2026-12-22T00:01:45.155790988Z"
+    created: "2026-12-22T14:03:55.437107817Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -707,7 +732,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.3
-    created: "2026-12-22T00:01:45.147655352Z"
+    created: "2026-12-22T14:03:55.427758294Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -732,7 +757,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.2
-    created: "2026-12-22T00:01:45.139647656Z"
+    created: "2026-12-22T14:03:55.418389774Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -757,7 +782,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.1
-    created: "2026-12-22T00:01:45.090461923Z"
+    created: "2026-12-22T14:03:55.36079489Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -782,7 +807,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.3.0-rc.0
-    created: "2026-12-22T00:01:45.082543218Z"
+    created: "2026-12-22T14:03:55.35181625Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -807,7 +832,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.5-rc.1
-    created: "2026-12-22T00:01:45.074990723Z"
+    created: "2026-12-22T14:03:55.3428638Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -827,7 +852,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.5-rc.0
-    created: "2026-12-22T00:01:45.068338609Z"
+    created: "2026-12-22T14:03:55.334766402Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -847,7 +872,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.4
-    created: "2026-12-22T00:01:45.063007065Z"
+    created: "2026-12-22T14:03:55.328383107Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -867,7 +892,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.3
-    created: "2026-12-22T00:01:45.056068688Z"
+    created: "2026-12-22T14:03:55.320296435Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -887,7 +912,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.2
-    created: "2026-12-22T00:01:45.049570581Z"
+    created: "2026-12-22T14:03:55.312591181Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -907,7 +932,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.2-rc.9
-    created: "2026-12-22T00:01:45.04315828Z"
+    created: "2026-12-22T14:03:55.305318531Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -927,7 +952,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.1
-    created: "2026-12-22T00:01:45.037564949Z"
+    created: "2026-12-22T14:03:55.298796499Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -947,7 +972,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.1-rc.4
-    created: "2026-12-22T00:01:45.031183485Z"
+    created: "2026-12-22T14:03:55.291752931Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -967,7 +992,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.1-rc.2
-    created: "2026-12-22T00:01:45.024513724Z"
+    created: "2026-12-22T14:03:55.284538538Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -987,7 +1012,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.0
-    created: "2026-12-22T00:01:45.018271275Z"
+    created: "2026-12-22T14:03:55.277128985Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1007,7 +1032,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.0-rc.3
-    created: "2026-12-22T00:01:45.012815877Z"
+    created: "2026-12-22T14:03:55.271037484Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1027,7 +1052,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.0-rc.2
-    created: "2026-12-22T00:01:45.006377709Z"
+    created: "2026-12-22T14:03:55.26303015Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1047,7 +1072,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.0-rc.1
-    created: "2026-12-22T00:01:44.999601972Z"
+    created: "2026-12-22T14:03:55.255942516Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1067,7 +1092,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.2.0-rc.0
-    created: "2026-12-22T00:01:44.993302908Z"
+    created: "2026-12-22T14:03:55.24978004Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1087,7 +1112,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.8
-    created: "2026-12-22T00:01:44.987708757Z"
+    created: "2026-12-22T14:03:55.243160773Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1107,7 +1132,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.8-rc.0
-    created: "2026-12-22T00:01:44.981414591Z"
+    created: "2026-12-22T14:03:55.235253669Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1127,7 +1152,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.7
-    created: "2026-12-22T00:01:44.974693995Z"
+    created: "2026-12-22T14:03:55.22787397Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1147,7 +1172,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.7-rc.1
-    created: "2026-12-22T00:01:44.968365058Z"
+    created: "2026-12-22T14:03:55.221886895Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1167,7 +1192,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.7-rc.0
-    created: "2026-12-22T00:01:44.963228702Z"
+    created: "2026-12-22T14:03:55.213994432Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1187,7 +1212,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.6
-    created: "2026-12-22T00:01:44.956535527Z"
+    created: "2026-12-22T14:03:55.206870234Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1207,7 +1232,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.5
-    created: "2026-12-22T00:01:44.949890913Z"
+    created: "2026-12-22T14:03:55.201138018Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1227,7 +1252,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.5-rc.0
-    created: "2026-12-22T00:01:44.943587123Z"
+    created: "2026-12-22T14:03:55.193195781Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1247,7 +1272,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.4
-    created: "2026-12-22T00:01:44.938401234Z"
+    created: "2026-12-22T14:03:55.185225172Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1267,7 +1292,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.4-rc.6
-    created: "2026-12-22T00:01:44.931916427Z"
+    created: "2026-12-22T14:03:55.178416714Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1287,7 +1312,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.4-rc.5
-    created: "2026-12-22T00:01:44.925260897Z"
+    created: "2026-12-22T14:03:55.171723206Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1307,7 +1332,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.4-rc.4
-    created: "2026-12-22T00:01:44.919381654Z"
+    created: "2026-12-22T14:03:55.163749743Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1327,7 +1352,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.4-rc.3
-    created: "2026-12-22T00:01:44.913678111Z"
+    created: "2026-12-22T14:03:55.157109245Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1347,7 +1372,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.4-rc.2
-    created: "2026-12-22T00:01:44.907100626Z"
+    created: "2026-12-22T14:03:55.150505111Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1367,7 +1392,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.4-rc.1
-    created: "2026-12-22T00:01:44.901298767Z"
+    created: "2026-12-22T14:03:55.142791314Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1387,7 +1412,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.4-rc.0
-    created: "2026-12-22T00:01:44.895675662Z"
+    created: "2026-12-22T14:03:55.136344545Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1407,7 +1432,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.3
-    created: "2026-12-22T00:01:44.88897048Z"
+    created: "2026-12-22T14:03:55.129655244Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1427,7 +1452,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.3-rc.2
-    created: "2026-12-22T00:01:44.883235409Z"
+    created: "2026-12-22T14:03:55.12242036Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1447,7 +1472,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.3-rc.1
-    created: "2026-12-22T00:01:44.877557223Z"
+    created: "2026-12-22T14:03:55.116392504Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1467,7 +1492,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.3-rc.0
-    created: "2026-12-22T00:01:44.871138694Z"
+    created: "2026-12-22T14:03:55.109225182Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1487,7 +1512,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.2
-    created: "2026-12-22T00:01:44.865595387Z"
+    created: "2026-12-22T14:03:55.101241283Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1507,7 +1532,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.2-rc.0
-    created: "2026-12-22T00:01:44.860039562Z"
+    created: "2026-12-22T14:03:55.094051747Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1527,7 +1552,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.1
-    created: "2026-12-22T00:01:44.85357208Z"
+    created: "2026-12-22T14:03:55.088008508Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1547,7 +1572,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.0
-    created: "2026-12-22T00:01:44.847862457Z"
+    created: "2026-12-22T14:03:55.080383794Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1567,7 +1592,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.1.0-rc.0
-    created: "2026-12-22T00:01:44.842261115Z"
+    created: "2026-12-22T14:03:55.072928924Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1587,7 +1612,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.6
-    created: "2026-12-22T00:01:44.835670911Z"
+    created: "2026-12-22T14:03:55.066395945Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1607,7 +1632,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.6-rc.2
-    created: "2026-12-22T00:01:44.830111962Z"
+    created: "2026-12-22T14:03:55.059793133Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1627,7 +1652,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.6-rc.1
-    created: "2026-12-22T00:01:44.824661332Z"
+    created: "2026-12-22T14:03:55.052736515Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1647,7 +1672,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.6-rc.0
-    created: "2026-12-22T00:01:44.818249531Z"
+    created: "2026-12-22T14:03:55.046962287Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1667,7 +1692,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.5
-    created: "2026-12-22T00:01:44.812356619Z"
+    created: "2026-12-22T14:03:55.040261969Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1687,7 +1712,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.5-rc.2
-    created: "2026-12-22T00:01:44.807114055Z"
+    created: "2026-12-22T14:03:55.032568193Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1707,7 +1732,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.5-rc.1
-    created: "2026-12-22T00:01:44.800898746Z"
+    created: "2026-12-22T14:03:55.026227561Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1727,7 +1752,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.5-rc.0
-    created: "2026-12-22T00:01:44.794982398Z"
+    created: "2026-12-22T14:03:55.020381086Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1747,7 +1772,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.4
-    created: "2026-12-22T00:01:44.790202839Z"
+    created: "2026-12-22T14:03:55.012545858Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1767,7 +1792,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.4-rc.1
-    created: "2026-12-22T00:01:44.78423114Z"
+    created: "2026-12-22T14:03:55.004210837Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1787,7 +1812,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.4-rc.0
-    created: "2026-12-22T00:01:44.778237388Z"
+    created: "2026-12-22T14:03:54.998611549Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1807,7 +1832,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.3
-    created: "2026-12-22T00:01:44.773796229Z"
+    created: "2026-12-22T14:03:54.989858685Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1827,7 +1852,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.3-rc.1
-    created: "2026-12-22T00:01:44.767637192Z"
+    created: "2026-12-22T14:03:54.983034473Z"
     dependencies:
     - alias: finopsagent
       condition: finopsagent.enabled
@@ -1847,7 +1872,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.3-rc.0
-    created: "2026-12-22T00:01:44.76156906Z"
+    created: "2026-12-22T14:03:54.97721642Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -1866,7 +1891,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.2
-    created: "2026-12-22T00:01:44.756968355Z"
+    created: "2026-12-22T14:03:54.969867807Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -1885,7 +1910,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.1
-    created: "2026-12-22T00:01:44.750788138Z"
+    created: "2026-12-22T14:03:54.963251274Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -1904,7 +1929,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.0
-    created: "2026-12-22T00:01:44.744786664Z"
+    created: "2026-12-22T14:03:54.957791374Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -1923,7 +1948,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.0-rc.6
-    created: "2026-12-22T00:01:44.740188703Z"
+    created: "2026-12-22T14:03:54.950192669Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -1942,7 +1967,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.0-rc.5
-    created: "2026-12-22T00:01:44.733591019Z"
+    created: "2026-12-22T14:03:54.943334326Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -1961,7 +1986,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.0-rc.4
-    created: "2026-12-22T00:01:44.728399923Z"
+    created: "2026-12-22T14:03:54.933681613Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -1980,7 +2005,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.0-rc.3
-    created: "2026-12-22T00:01:44.722596361Z"
+    created: "2026-12-22T14:03:54.925836731Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -1999,7 +2024,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.0-rc.2
-    created: "2026-12-22T00:01:44.716227666Z"
+    created: "2026-12-22T14:03:54.917784811Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -2018,7 +2043,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.0-rc.1
-    created: "2026-12-22T00:01:44.710156749Z"
+    created: "2026-12-22T14:03:54.912062169Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -2037,7 +2062,7 @@ entries:
           url: https://www.kubecost.com
     apiVersion: v2
     appVersion: 3.0.0-rc.0
-    created: "2026-12-22T00:01:44.705393184Z"
+    created: "2026-12-22T14:03:54.903743512Z"
     dependencies:
     - condition: finops-agent.enabled
       name: finops-agent
@@ -2050,4 +2075,4 @@ entries:
     urls:
     - kubecost-3.0.0-rc.0.tgz
     version: 3.0.0-rc.0
-generated: "2026-12-22T00:01:44.69794245Z"
+generated: "2026-12-22T14:03:54.897586744Z"
