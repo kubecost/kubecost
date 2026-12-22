@@ -28,6 +28,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Bump kubecost-modeling image to v0.2.3 (#4884) to fix forecasting run rate calculation
 - Cluster Controller Service Accounts now work with a custom name (#4842)
 
+### Removed
+
+- The `helm-values-<release>` ConfigMap and its mount at `/var/configs/values` in the aggregator. The aggregator no longer serves Helm values through the `/helmValues` API, and the bug report no longer includes them. Helm deletes the ConfigMap on upgrade (KCM-7511)
+
 ## [3.3.0] - 2026-09-21
 
 > Initial changelog entry — history prior to this release is not captured here.
