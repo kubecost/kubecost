@@ -3,6 +3,6 @@ config:
   bucket: kubecost-multi-cluster-storage
   endpoint: s3.amazonaws.com
   region: us-west-2
-  ## keys are not required when using assumed roles
-  access_key: ""
-  secret_key: ""
+  ## Uses workload identity (IRSA or EKS Pod Identity) instead of an access key.
+  ## Annotate the Kubecost service accounts with eks.amazonaws.com/role-arn.
+  aws_sdk_auth: true

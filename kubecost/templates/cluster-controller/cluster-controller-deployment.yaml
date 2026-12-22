@@ -73,8 +73,10 @@ spec:
           {{- toYaml .Values.global.containerSecurityContext | nindent 10 -}}
         {{- end }}
         volumeMounts:
+        {{- if .Values.clusterController.secretName }}
         - name: cluster-controller-keys
           mountPath: /var/keys
+        {{- end }}
         {{- if and (not (.Values.clusterController).storageConfigSecret) (not (.Values.clusterController).storageConfig) }}
         - name: actions-storage
           mountPath: /var/configs/actions/storage
@@ -110,8 +112,10 @@ spec:
           value: {{ .Release.Namespace }}
         - name: TURNDOWN_DEPLOYMENT
           value: {{ include "kubecost.clusterController.name" . }}
+        {{- if .Values.clusterController.secretName }}
         - name: GOOGLE_APPLICATION_CREDENTIALS
           value: /var/keys/service-key.json
+        {{- end }}
         - name: CC_LOG_LEVEL
           value: {{ .Values.clusterController.logLevel | default "info" }}
         - name: ACTIONS_USER_RSA_KEY
@@ -177,14 +181,16 @@ spec:
       {{- toYaml . | nindent 8 }}
       {{- end }}
       volumes:
+      {{- if .Values.clusterController.secretName }}
       - name: cluster-controller-keys
         secret:
-          secretName: {{ .Values.clusterController.secretName | default "cluster-controller-service-key" }}
+          secretName: {{ .Values.clusterController.secretName }}
           # The secret is optional because not all of cluster controller's
           # functionality requires this secret. Cluster controller will
           # partially or fully initialize based on the presence of these keys
           # and their validity.
           optional: true
+      {{- end }}
       {{- if and (not (.Values.clusterController).storageConfigSecret) (not (.Values.clusterController).storageConfig) }}
       - name: actions-storage
         emptyDir: { }
