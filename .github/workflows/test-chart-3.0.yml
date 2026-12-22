@@ -378,6 +378,8 @@ jobs:
   deploy-eks:
     runs-on: ubuntu-latest
     permissions:
+      # id-token required for GitHub OIDC token exchange for the AWS role
+      id-token: write
       contents: read
     needs: test-chart
     strategy:
@@ -389,6 +391,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Build chart dependencies
+        working-directory: ./kubecost
+        run: |
+          helm repo add finops-agent-chart https://kubecost.github.io/finops-agent-chart
+          helm repo add mcp-kubecost https://kubecost.github.io/mcp-kubecost
+          helm repo update
+          helm dependency build
+
+      # Anonymous public ECR reads are limited to 1/s and GitHub runner IPs are
+      # shared, so they hit "toomanyrequests: Rate exceeded". Authenticated
+      # reads get 10/s.
+      - name: Configure AWS credentials (ECR Public)
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ECR_ROLE }}
+          aws-region: us-east-1
+
+      - name: Log in to ECR Public
+        run: aws ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws
+
+      # Runs before Create Cluster so a missing image fails fast with the
+      # reason, without spending a cluster on a 5-minute "not ready" timeout.
+      - name: Verify public ECR images exist
+        working-directory: ./kubecost
+        run: |
+          for image in $(helm template . -f values-eks-cost-monitoring.yaml | grep -oE 'public\.ecr\.aws/[^"[:space:]]+' | sort -u); do
+            for _ in 1 2 3; do
+              docker manifest inspect "$image" > /dev/null && continue 2  # found: check the next image
+              sleep 10
+            done
+            echo "::error::Could not read $image from public ECR (see error above). New tags reach public ECR only after a chart release."
+            exit 1
+          done
+
       - name: Create Cluster
         id: create-cluster
         uses: replicatedhq/replicated-actions/create-cluster@ff4efc01746d2f954408e9df1d50530d73274d03 # v1.27.3
@@ -414,22 +451,6 @@ jobs:
       - name: Install Kubecost chart with EKS values
         working-directory: ./kubecost
         run: |
-          helm repo add finops-agent-chart https://kubecost.github.io/finops-agent-chart
-          helm repo add mcp-kubecost https://kubecost.github.io/mcp-kubecost
-          helm repo update
-          helm dependency build
-
-          # Fail fast with the reason, instead of a 5-minute "not ready" timeout
-          for image in $(helm template . -f values-eks-cost-monitoring.yaml | grep -oE 'public\.ecr\.aws/[^"[:space:]]+' | sort -u); do
-            # Retry: anonymous public ECR rate-limits reads ("toomanyrequests: Rate exceeded")
-            for _ in 1 2 3; do
-              docker manifest inspect "$image" > /dev/null && continue 2  # found: check the next image
-              sleep 10
-            done
-            echo "::error::Could not read $image from public ECR (see error above). New tags reach public ECR only after a chart release."
-            exit 1
-          done
-
           helm install --wait --wait-for-jobs kubecost . -n kubecost -f values-eks-cost-monitoring.yaml
 
       - name: Wait for ready
