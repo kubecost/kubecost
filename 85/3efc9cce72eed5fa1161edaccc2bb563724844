@@ -1,0 +1,14 @@
+kubecost/values.yaml
+  h_cca6aa2712613d 917,922
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "853efc9cce72eed5fa1161edaccc2bb563724844",
+  "prompts": {},
+  "humans": {
+    "h_cca6aa2712613d": {
+      "author": "jesse goodier <31039225+jessegoodier@users.noreply.github.com>"
+    }
+  }
+}
