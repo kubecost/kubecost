@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Removed
 
+- The `helm-values-<release>` ConfigMap and its mount at `/var/configs/values` in the aggregator. The aggregator no longer serves Helm values through the `/helmValues` API, and the bug report no longer includes them. Helm deletes the ConfigMap on upgrade (KCM-7511)
 - The `SMTP_CONFIGMAP_NAME`, `BUDGETS_CONFIGMAP_NAME`, `API_CONFIGMAP_NAME` and `INGESTION_CONFIGMAP_NAME` aggregator environment variables. A renamed ConfigMap is mounted at the same path, so the aggregator no longer needs its name
 - The `kubecost` Role no longer grants access to ConfigMaps and Secrets. The aggregator, cloud-cost and frontend run as its service account, and none of them calls those APIs now. It keeps `list` on pods
 
