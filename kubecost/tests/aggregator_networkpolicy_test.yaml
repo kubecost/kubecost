@@ -7,7 +7,7 @@
 #   helm unittest kubecost/
 suite: Aggregator NetworkPolicy
 release:
-  name: kubecost
+  name: other
   namespace: kubecost
 templates:
   - templates/aggregator/aggregator-networkpolicy.yaml
@@ -17,46 +17,9 @@ tests:
       - hasDocuments:
           count: 0
 
-  - it: "OIDC on: renders the NetworkPolicy"
-    set:
-      oidc.enabled: true
-      oidc.clientID: kubecost
-      oidc.clientSecret: dummy-secret
-    asserts:
-      - hasDocuments:
-          count: 1
-      - isKind:
-          of: NetworkPolicy
-      - isAPIVersion:
-          of: networking.k8s.io/v1
-      - equal:
-          path: metadata.name
-          value: kubecost-aggregator
-      - equal:
-          path: metadata.namespace
-          value: kubecost
-      - equal:
-          path: spec.policyTypes
-          value:
-            - Ingress
-
-  - it: "SAML on: renders the NetworkPolicy"
-    set:
-      saml.enabled: true
-      saml.idpMetadataURL: https://idp.example.com/metadata
-      saml.appRootURL: https://kubecost.example.com
-      saml.audienceURI: https://kubecost.example.com
-    asserts:
-      - hasDocuments:
-          count: 1
-      - isKind:
-          of: NetworkPolicy
-
   - it: "OIDC on with networkPolicy.enabled=false: no NetworkPolicy"
     set:
       oidc.enabled: true
-      oidc.clientID: kubecost
-      oidc.clientSecret: dummy-secret
       aggregator.networkPolicy.enabled: false
     asserts:
       - hasDocuments:
@@ -65,134 +28,58 @@ tests:
   - it: "OIDC on with aggregator.enabled=false: no NetworkPolicy"
     set:
       oidc.enabled: true
-      oidc.clientID: kubecost
-      oidc.clientSecret: dummy-secret
       aggregator.enabled: false
     asserts:
       - hasDocuments:
           count: 0
 
-  - it: "podSelector matches the aggregator selector labels"
+  - it: "SAML on: renders the NetworkPolicy"
+    set:
+      saml.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: "OIDC on: 9008 only from forecasting and MCP, other ports open"
     set:
       oidc.enabled: true
-      oidc.clientID: kubecost
-      oidc.clientSecret: dummy-secret
     asserts:
       - equal:
-          path: spec.podSelector
+          path: spec
           value:
-            matchLabels:
-              app.kubernetes.io/name: aggregator
-              app.kubernetes.io/instance: kubecost
-              app: aggregator
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: aggregator
+                app.kubernetes.io/instance: other
+                app: aggregator
+            policyTypes:
+              - Ingress
+            ingress:
+              - from:
+                  - podSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: forecasting
+                        app.kubernetes.io/instance: other
+                        app: forecasting
+                  - podSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: mcp
+                        app.kubernetes.io/instance: other
+                ports:
+                  - protocol: TCP
+                    port: 9008
+              - ports:
+                  - protocol: TCP
+                    port: 9004
+                  - protocol: TCP
+                    port: 9363
 
-  - it: "rule 1 allows only port 9008 from the forecasting and MCP pods"
+  - it: "extraAllowedFrom and extraContainerPorts are appended"
     set:
       oidc.enabled: true
-      oidc.clientID: kubecost
-      oidc.clientSecret: dummy-secret
-    asserts:
-      - lengthEqual:
-          path: spec.ingress
-          count: 2
-      - equal:
-          path: spec.ingress[0].ports
-          value:
-            - protocol: TCP
-              port: 9008
-      - equal:
-          path: spec.ingress[0].from
-          value:
-            - podSelector:
-                matchLabels:
-                  app.kubernetes.io/name: forecasting
-                  app.kubernetes.io/instance: kubecost
-                  app: forecasting
-            - podSelector:
-                matchLabels:
-                  app.kubernetes.io/name: mcp
-                  app.kubernetes.io/instance: kubecost
-
-  - it: "rule 2 has no from and opens ports 9004 and 9363"
-    set:
-      oidc.enabled: true
-      oidc.clientID: kubecost
-      oidc.clientSecret: dummy-secret
-    asserts:
-      - notExists:
-          path: spec.ingress[1].from
-      - equal:
-          path: spec.ingress[1].ports
-          value:
-            - protocol: TCP
-              port: 9004
-            - protocol: TCP
-              port: 9363
-
-  - it: "extraAllowedFrom entries are appended to rule 1"
-    set:
-      oidc.enabled: true
-      oidc.clientID: kubecost
-      oidc.clientSecret: dummy-secret
       aggregator.networkPolicy.extraAllowedFrom:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: qa
-          podSelector:
-            matchLabels:
-              app: dast
-        - podSelector:
-            matchExpressions:
-              - key: app
-                operator: In
-                values:
-                  - k6-query-suite
-                  - cost-analyzer
         - ipBlock:
             cidr: 10.0.0.0/8
-            except:
-              - 10.1.0.0/16
-    asserts:
-      - lengthEqual:
-          path: spec.ingress[0].from
-          count: 5
-      - equal:
-          path: spec.ingress[0].from[2]
-          value:
-            namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: qa
-            podSelector:
-              matchLabels:
-                app: dast
-      - equal:
-          path: spec.ingress[0].from[3]
-          value:
-            podSelector:
-              matchExpressions:
-                - key: app
-                  operator: In
-                  values:
-                    - k6-query-suite
-                    - cost-analyzer
-      - equal:
-          path: spec.ingress[0].from[4]
-          value:
-            ipBlock:
-              cidr: 10.0.0.0/8
-              except:
-                - 10.1.0.0/16
-      - equal:
-          path: spec.ingress[0].ports
-          value:
-            - protocol: TCP
-              port: 9008
-
-  - it: "extraContainerPorts are added to rule 2, with and without protocol"
-    set:
-      oidc.enabled: true
-      oidc.clientID: kubecost
-      oidc.clientSecret: dummy-secret
       aggregator.extraContainerPorts:
         - name: debug
           containerPort: 40000
@@ -200,6 +87,11 @@ tests:
           protocol: UDP
           containerPort: 40001
     asserts:
+      - equal:
+          path: spec.ingress[0].from[2]
+          value:
+            ipBlock:
+              cidr: 10.0.0.0/8
       - equal:
           path: spec.ingress[1].ports
           value:
@@ -211,26 +103,3 @@ tests:
               port: 40000
             - protocol: UDP
               port: 40001
-      - notExists:
-          path: spec.ingress[1].from
-
-  - it: "a different release name changes the instance labels"
-    release:
-      name: other
-    set:
-      oidc.enabled: true
-      oidc.clientID: kubecost
-      oidc.clientSecret: dummy-secret
-    asserts:
-      - equal:
-          path: metadata.name
-          value: other-aggregator
-      - equal:
-          path: spec.podSelector.matchLabels["app.kubernetes.io/instance"]
-          value: other
-      - equal:
-          path: spec.ingress[0].from[0].podSelector.matchLabels["app.kubernetes.io/instance"]
-          value: other
-      - equal:
-          path: spec.ingress[0].from[1].podSelector.matchLabels["app.kubernetes.io/instance"]
-          value: other

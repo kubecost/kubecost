@@ -18,10 +18,10 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "kubecost.forecasting.selectorLabels" . | nindent 14 }}
-        # "mcp" is the subchart alias in Chart.yaml.
+        # "mcp" is the subchart alias in Chart.yaml; its pods' name label follows mcp.nameOverride.
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: mcp
+              app.kubernetes.io/name: {{ default "mcp" (.Values.mcp).nameOverride }}
               app.kubernetes.io/instance: {{ .Release.Name }}
         {{- with .Values.aggregator.networkPolicy.extraAllowedFrom }}
         {{- toYaml . | nindent 8 }}
@@ -36,7 +36,7 @@ spec:
         - protocol: TCP
           port: 9363
         {{- range .Values.aggregator.extraContainerPorts }}
-        - protocol: {{ if .protocol }}{{ .protocol }}{{ else }}TCP{{ end }}
+        - protocol: {{ .protocol | default "TCP" }}
           port: {{ .containerPort }}
         {{- end }}
 {{- end }}
