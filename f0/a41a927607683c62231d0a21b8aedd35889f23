@@ -1,0 +1,16 @@
+kubecost/templates/_helpers.tpl
+  h_cca6aa2712613d 584-585
+kubecost/tests/master_api_key_secret_test.yaml
+  h_cca6aa2712613d 125-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0a41a927607683c62231d0a21b8aedd35889f23",
+  "prompts": {},
+  "humans": {
+    "h_cca6aa2712613d": {
+      "author": "jesse goodier <31039225+jessegoodier@users.noreply.github.com>"
+    }
+  }
+}
