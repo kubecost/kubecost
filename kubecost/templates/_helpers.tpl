@@ -581,16 +581,8 @@ user's Secret is mounted instead and the chart renders no Secret.
 {{- end -}}
 
 {{- define "kubecost.authMasterKey.enabled" -}}
-  {{- if or (.Values.saml).enabled (.Values.oidc).enabled -}}
-    {{- if or (.Values.saml).apiMasterKey (.Values.oidc).apiMasterKey -}}
-      {{- printf "true" -}}
-    {{- else -}}
-      {{- if or (.Values.saml).apiMasterKeySecret (.Values.oidc).apiMasterKeySecret -}}
-        {{- printf "true" -}}
-      {{- else -}}
-        {{- printf "false" -}}
-      {{- end -}}
-    {{- end -}}
+  {{- if or (and (.Values.saml).enabled (or (.Values.saml).apiMasterKey (.Values.saml).apiMasterKeySecret)) (and (.Values.oidc).enabled (or (.Values.oidc).apiMasterKey (.Values.oidc).apiMasterKeySecret)) -}}
+    {{- printf "true" -}}
   {{- else -}}
     {{- printf "false" -}}
   {{- end -}}
