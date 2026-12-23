@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `NOTES.txt` prints next steps when `aggregator.persistentConfigsStorage.enabled` is `false`, linking to [docs/persistent-configs-storage.md](docs/persistent-configs-storage.md) for rollback, claim template removal, and PVC cleanup. These settings are not yet supported in Kubecost 3.3 and are targeted for a future release
 - `mcp.extraEnv` and `mcp.fullImageName` pass additional environment variables to, and override the image of, the MCP server (#4954)
 - The MCP server now trusts the custom CAs configured through `global.updateCaTrust` (#4954). This adds an init container to the MCP pod that pulls `global.updateCaTrust.initImage`. That image does not follow `global.imageRegistry`, so installs that mirror images must also set `global.updateCaTrust.initImage.registry`
+- `networkCosts.existingSecret` mounts an existing Secret with the keys `storage.yaml` and/or `nat-gateway.yaml`, for use with a secret store such as External Secrets, Vault or the Secrets Store CSI driver. The chart then renders no `network-costs-secret`, and `global.federatedStorage` is not used for network costs. It cannot be combined with `networkCosts.storageConfig` or `networkCosts.natGatewayConfig`
+- The chart fails with a clear message when `saml.apiMasterKey` and `saml.apiMasterKeySecret`, or `oidc.apiMasterKey` and `oidc.apiMasterKeySecret`, are both set
 
 ### Changed
 
@@ -29,12 +31,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Network costs `additionalSecurityContext` now overrides `securityContext` defaults instead of being ignored (#4825)
 - Bump kubecost-modeling image to v0.2.3 (#4884) to fix forecasting run rate calculation
 - Cluster Controller Service Accounts now work with a custom name (#4842)
+- When `saml.apiMasterKeySecret` or `oidc.apiMasterKeySecret` is set, the chart no longer renders an empty `kubecost-master-api-key` Secret. It only creates that Secret when `apiMasterKey` is set inline
 
 ### Removed
 
 - The `helm-values-<release>` ConfigMap and its mount at `/var/configs/values` in the aggregator. The aggregator no longer serves Helm values through the `/helmValues` API, and the bug report no longer includes them. Helm deletes the ConfigMap on upgrade (KCM-7511)
 - The `SMTP_CONFIGMAP_NAME`, `BUDGETS_CONFIGMAP_NAME`, `API_CONFIGMAP_NAME` and `INGESTION_CONFIGMAP_NAME` aggregator environment variables. A renamed ConfigMap is mounted at the same path, so the aggregator no longer needs its name
 - The `kubecost` Role no longer grants access to ConfigMaps and Secrets. The aggregator, cloud-cost and frontend run as its service account, and none of them calls those APIs now. It keeps `list` on pods
+- The Turbonomic integration and `global.integrations.turbonomic`. Setting `global.integrations.turbonomic.enabled: true` now fails with a removal message. Helm deletes the `kubecost-integrations-turbonomic` Secret on upgrade
 
 ## [3.3.0] - 2026-09-21
 

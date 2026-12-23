@@ -87,14 +87,14 @@ spec:
           value: {{ (quote .Values.networkCosts.routeRefreshInterval) }}
         - name: CONNTRACK_REFRESH_INTERVAL
           value: {{ (quote .Values.networkCosts.conntrackRefreshInterval) }}
-        {{- if .Values.networkCosts.storageConfig }}
+        {{- if or .Values.networkCosts.storageConfig .Values.networkCosts.existingSecret }}
         - name: STORAGE_CONFIG_PATH
           value: /network-costs/secret/storage.yaml
         {{- else if or (.Values.global.federatedStorage).config (.Values.global.federatedStorage).existingSecret }}
         - name: STORAGE_CONFIG_PATH
           value: /network-costs/federated-store/{{ include "kubecost.federatedStorage.fileName" . }}
         {{- end }}
-        {{- if .Values.networkCosts.natGatewayConfig }}
+        {{- if or .Values.networkCosts.natGatewayConfig .Values.networkCosts.existingSecret }}
         - name: NAT_GATEWAY_CONFIG_PATH
           value: /network-costs/secret/nat-gateway.yaml
         {{- end }}
@@ -115,12 +115,12 @@ spec:
         - mountPath: /network-costs/config
           name: network-costs-config
         {{- end }}
-        {{- if or .Values.networkCosts.storageConfig .Values.networkCosts.natGatewayConfig }}
+        {{- if or .Values.networkCosts.storageConfig .Values.networkCosts.natGatewayConfig .Values.networkCosts.existingSecret }}
         - mountPath: /network-costs/secret
           name: network-costs-secret
           readOnly: true
         {{- end }}
-        {{- if and (not .Values.networkCosts.storageConfig) (or (.Values.global.federatedStorage).config (.Values.global.federatedStorage).existingSecret) }}
+        {{- if and (not .Values.networkCosts.storageConfig) (not .Values.networkCosts.existingSecret) (or (.Values.global.federatedStorage).config (.Values.global.federatedStorage).existingSecret) }}
         - mountPath: /network-costs/federated-store
           name: network-costs-federated-store
           readOnly: true
@@ -152,12 +152,12 @@ spec:
         configMap:
           name: network-costs-config
       {{- end }}
-      {{- if or .Values.networkCosts.storageConfig .Values.networkCosts.natGatewayConfig }}
+      {{- if or .Values.networkCosts.storageConfig .Values.networkCosts.natGatewayConfig .Values.networkCosts.existingSecret }}
       - name: network-costs-secret
         secret:
-          secretName: network-costs-secret
+          secretName: {{ .Values.networkCosts.existingSecret | default "network-costs-secret" }}
       {{- end }}
-      {{- if and (not .Values.networkCosts.storageConfig) (or (.Values.global.federatedStorage).config (.Values.global.federatedStorage).existingSecret) }}
+      {{- if and (not .Values.networkCosts.storageConfig) (not .Values.networkCosts.existingSecret) (or (.Values.global.federatedStorage).config (.Values.global.federatedStorage).existingSecret) }}
       - name: network-costs-federated-store
         secret:
           secretName: {{ include "kubecost.federatedStorage.secretName" . | trim }}
