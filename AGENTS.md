@@ -26,6 +26,18 @@ helm dependency build ./kubecost
 helm template kubecost ./kubecost
 ```
 
+## Secrets and credentials
+
+Values set inline are stored in plaintext in Helm release storage (`sh.helm.release.v1.*` Secrets) and returned by `helm get values`. Every credential the chart accepts must also be accepted through an existing Secret, so users can manage it with a secret store (External Secrets, Vault, Secrets Store CSI).
+
+- Every inline credential value MUST have an existing-Secret alternative, named `existingSecret` for new values (older values such as `secretName` or `apiMasterKeySecret` keep their names).
+- When the existing-Secret value is set, the chart MUST NOT render its own Secret for that credential, and every volume or `secretKeyRef` MUST use the user's Secret name. Never hard-code a chart-created Secret name in a consumer.
+- Do not make "Secret name is set" a reason to render a chart Secret. Gate the chart Secret on the inline value only, so it cannot collide with or overwrite a user-managed Secret.
+- Setting both the inline and existing-Secret values MUST fail with a clear message naming both values. Add the check to `kubecost.existingSecretConflicts` in `_helpers.tpl` (run from `NOTES.txt` through `kubecost.v3-preconditions`).
+- Document the expected key names in the Secret next to the value in `values.yaml`.
+- Add helm-unittest cases in `kubecost/tests/` for the inline path, the existing-Secret path (no chart Secret, consumer mounts the named Secret), and the conflict failure. Conflict tests must target `templates/NOTES.txt`.
+- Never put example credentials that look real in `values.yaml`, tests, or `.github/ci-files`, and never log or echo credential values from templates.
+
 ## Additional rules
 
 Always check for rules that agents must follow in the [.bob/rules](.bob/rules) folder.

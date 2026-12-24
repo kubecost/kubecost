@@ -1,4 +1,4 @@
- {{- if eq (include "kubecost.authMasterKey.enabled" .) "true" }}
+{{- if eq (include "kubecost.authMasterKey.createSecret" .) "true" }}
 apiVersion: v1
 kind: Secret
 type: Opaque
