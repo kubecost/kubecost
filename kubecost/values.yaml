@@ -1932,6 +1932,18 @@ kubecostProductConfigs:
 #     secretname: smtpconfigsecret # Reference an existing k8s secret created from a file named smtp.json of format specified by config above. If the secretname is specified, a Secret with the key will not be created.
 #     mountPath: "/some/custom/path/smtp.json" # (use instead of secretname) Declare the path at which the SMTP config file is mounted (eg. by a secrets provisioner). The file must be of format specified by config above.
 
+  smtp:
+    ## SMTP requires TLS (port 465, or STARTTLS on any other port). Mail is not sent, and no SMTP password is sent,
+    ## to a server that offers neither. This applies to every way of setting SMTP, the config above, a Secret, a
+    ## mounted file, or the UI. Before this, a server without STARTTLS received the password and the mail in clear text.
+    ##
+    ## Set allowInsecure to true to allow plaintext SMTP again, only for a relay that has no TLS and that you trust
+    ## the network to. It sets SMTP_ALLOW_INSECURE=true on the aggregator, the sender still uses STARTTLS when the
+    ## server offers it, and Kubecost logs a warning at start and on every plaintext connection. helm install and
+    ## helm upgrade print a warning in NOTES.txt while it is true. A config with "secure": true always requires TLS.
+    ## Prefer enabling STARTTLS or port 465 on the relay.
+    allowInsecure: false
+
   carbonEstimates: false  # Enables Kubecost beta carbon estimation endpoints /assets/carbon and /allocations/carbon
 
   ## The below options to hide UI elements are only supported in Enterprise
