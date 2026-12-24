@@ -1,0 +1,105 @@
+# helm-unittest test suite for the aggregator NetworkPolicy, which restricts
+# the unauthenticated port 9008 when SAML or OIDC is on.
+#
+# Run locally:
+#   helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.0 --verify=false
+#   helm dependency build kubecost/
+#   helm unittest kubecost/
+suite: Aggregator NetworkPolicy
+release:
+  name: other
+  namespace: kubecost
+templates:
+  - templates/aggregator/aggregator-networkpolicy.yaml
+tests:
+  - it: "default values: no NetworkPolicy"
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "OIDC on with networkPolicy.enabled=false: no NetworkPolicy"
+    set:
+      oidc.enabled: true
+      aggregator.networkPolicy.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "OIDC on with aggregator.enabled=false: no NetworkPolicy"
+    set:
+      oidc.enabled: true
+      aggregator.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "SAML on: renders the NetworkPolicy"
+    set:
+      saml.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: "OIDC on: 9008 only from forecasting and MCP, other ports open"
+    set:
+      oidc.enabled: true
+    asserts:
+      - equal:
+          path: spec
+          value:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: aggregator
+                app.kubernetes.io/instance: other
+                app: aggregator
+            policyTypes:
+              - Ingress
+            ingress:
+              - from:
+                  - podSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: forecasting
+                        app.kubernetes.io/instance: other
+                        app: forecasting
+                  - podSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: mcp
+                        app.kubernetes.io/instance: other
+                ports:
+                  - protocol: TCP
+                    port: 9008
+              - ports:
+                  - protocol: TCP
+                    port: 9004
+                  - protocol: TCP
+                    port: 9363
+
+  - it: "extraAllowedFrom and extraContainerPorts are appended"
+    set:
+      oidc.enabled: true
+      aggregator.networkPolicy.extraAllowedFrom:
+        - ipBlock:
+            cidr: 10.0.0.0/8
+      aggregator.extraContainerPorts:
+        - name: debug
+          containerPort: 40000
+        - name: debug-udp
+          protocol: UDP
+          containerPort: 40001
+    asserts:
+      - equal:
+          path: spec.ingress[0].from[2]
+          value:
+            ipBlock:
+              cidr: 10.0.0.0/8
+      - equal:
+          path: spec.ingress[1].ports
+          value:
+            - protocol: TCP
+              port: 9004
+            - protocol: TCP
+              port: 9363
+            - protocol: TCP
+              port: 40000
+            - protocol: UDP
+              port: 40001
