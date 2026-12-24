@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- SMTP requires TLS (port 465, or STARTTLS on any other port), in Kubecost versions that include the cost-model change that adds `SMTP_ALLOW_INSECURE`. A mail server that offers neither no longer receives the SMTP password or the message, and alert, budget and report email to it fails with an error that names the fix. Before this, the aggregator fell back to clear text. To keep sending to such a server, set `kubecostProductConfigs.smtp.allowInsecure: true` (default `false`), which sets `SMTP_ALLOW_INSECURE=true` on the aggregator and prints a warning in `NOTES.txt`. The aggregator logs a warning at start and on every plaintext connection. A config with `"secure": true` always requires TLS
 - Bump the `mcp-kubecost` subchart to 0.18.2 (#4954). `mcp.image.registry` is now honored instead of always being overridden by `global.imageRegistry`
 - SMTP configuration through `kubecostProductConfigs.smtp` is available in all editions. Kubecost's built-in email service stops working on 2026-11-30 (#4945)
 
