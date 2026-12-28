@@ -55,10 +55,11 @@ jobs:
       # Run Kubeconform on the combined, templatized output across all tested values stored in `full.yaml`.
       # Ensure all the rendered resources are valid.
       - name: Kubeconform
-        uses: docker://ghcr.io/yannh/kubeconform:latest
-        with:
-          entrypoint: /kubeconform
-          args: "-summary -ignore-missing-schemas -output text full.yaml"
+        run: |
+          curl -sSfLO https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+          echo "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  kubeconform-linux-amd64.tar.gz" | sha256sum -c
+          tar xzf kubeconform-linux-amd64.tar.gz kubeconform
+          ./kubeconform -summary -ignore-missing-schemas -output text full.yaml
 
       - name: Frontend serverBlockConfig template tests
         run: |
