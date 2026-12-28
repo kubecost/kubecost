@@ -1414,6 +1414,22 @@ aggregator:
   service:
     labels: {}
 
+  ## Aggregator NetworkPolicy.
+  ## Rendered only when saml.enabled or oidc.enabled is true. Restricts the aggregator's
+  ## unauthenticated port 9008 to this release's forecasting and MCP pods. Requires a network plugin
+  ## that enforces NetworkPolicy.
+  ##
+  networkPolicy:
+    enabled: true
+    ## NetworkPolicyPeer entries appended to the port 9008 rule. Any other caller of 9008 must be added here.
+    extraAllowedFrom: []
+    #   - namespaceSelector:
+    #       matchLabels:
+    #         kubernetes.io/metadata.name: qa
+    #     podSelector:
+    #       matchLabels:
+    #         app: dast
+
   serviceMonitor:
     enabled: false
     interval: 1m

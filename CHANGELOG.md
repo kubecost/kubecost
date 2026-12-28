@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- When `saml.enabled` or `oidc.enabled` is true, the new `aggregator.networkPolicy` (default on) restricts the aggregator's unauthenticated port 9008 to this release's forecasting and MCP pods, so any other 9008 caller must be added to `aggregator.networkPolicy.extraAllowedFrom`
 - The aggregator and cloud-cost `update-ca-trust` init containers now run `global.updateCaTrust.initImage` (default `registry.access.redhat.com/ubi9/ubi-minimal:latest`) instead of the cost-model image, which no longer ships `update-ca-trust`. Installs that mirror images must also set `global.updateCaTrust.initImage.registry` (#4991)
 - The aggregator now mounts the SMTP secret when `kubecostProductConfigs.smtp.config` is set, so an inline SMTP config takes effect. Before, only `smtp.secretname` was mounted (#4945)
 - Bump network costs image to v0.19.4 to remove CVEs, no code changes (#4877)
