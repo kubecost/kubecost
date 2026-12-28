@@ -500,6 +500,10 @@ spec:
             - name: SMTP_CONFIG_MOUNT_PATH
               value: {{ .Values.kubecostProductConfigs.smtp.mountPath }}
             {{- end }}
+            {{- if ((.Values.kubecostProductConfigs).smtp).allowInsecure }}
+            - name: SMTP_ALLOW_INSECURE
+              value: "true"
+            {{- end }}
             {{- if ((((.Values.kubecostProductConfigs).actions).signing).rsa).enabled }}
             - name: ACTIONS_USER_RSA_KEY
               value: "true"

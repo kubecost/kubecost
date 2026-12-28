@@ -125,3 +125,101 @@ tests:
           content:
             name: SMTP_CONFIG_MOUNT_PATH
             value: /some/custom/path/smtp.json
+
+  # kubecostProductConfigs.smtp.allowInsecure: plaintext SMTP opt-in. Default false.
+  # The aggregator reads SMTP_ALLOW_INSECURE for every SMTP source (inline config,
+  # secretname, mountPath, and the UI), so one env var covers them all.
+  - it: "allowInsecure default: no SMTP_ALLOW_INSECURE env var"
+    template: templates/aggregator/aggregator-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].env
+          content:
+            name: SMTP_ALLOW_INSECURE
+            value: "true"
+          any: true
+
+  - it: "allowInsecure false: no SMTP_ALLOW_INSECURE env var"
+    set:
+      kubecostProductConfigs.smtp.allowInsecure: false
+      kubecostProductConfigs.smtp.config: '{"host": "smtp.example.com"}'
+    template: templates/aggregator/aggregator-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].env
+          content:
+            name: SMTP_ALLOW_INSECURE
+            value: "true"
+          any: true
+
+  - it: "allowInsecure true with an inline config: SMTP_ALLOW_INSECURE=true on the aggregator"
+    set:
+      kubecostProductConfigs.smtp.allowInsecure: true
+      kubecostProductConfigs.smtp.config: '{"host": "smtp.example.com"}'
+    template: templates/aggregator/aggregator-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].env
+          content:
+            name: SMTP_ALLOW_INSECURE
+            value: "true"
+          any: true
+
+  - it: "allowInsecure true with secretname and with mountPath: SMTP_ALLOW_INSECURE=true, mount settings unchanged"
+    set:
+      kubecostProductConfigs.smtp.allowInsecure: true
+      kubecostProductConfigs.smtp.mountPath: /some/custom/path/smtp.json
+    template: templates/aggregator/aggregator-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].env
+          content:
+            name: SMTP_ALLOW_INSECURE
+            value: "true"
+          any: true
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].env
+          content:
+            name: SMTP_CONFIG_MOUNT_PATH
+            value: /some/custom/path/smtp.json
+
+  # NOTES.txt is a warning, never a failure: the install must still render.
+  - it: "NOTES.txt warns when allowInsecure is true"
+    set:
+      kubecostProductConfigs.smtp.allowInsecure: true
+    template: templates/NOTES.txt
+    asserts:
+      - matchRegexRaw:
+          pattern: "WARNING: PLAINTEXT SMTP IS ALLOWED"
+      - matchRegexRaw:
+          pattern: "kubecostProductConfigs.smtp.allowInsecure is true"
+      - matchRegexRaw:
+          pattern: "KUBECOST INSTALLATION SUCCESSFUL"
+
+  - it: "NOTES.txt has no SMTP warning by default"
+    template: templates/NOTES.txt
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "PLAINTEXT SMTP"
+      - matchRegexRaw:
+          pattern: "KUBECOST INSTALLATION SUCCESSFUL"
+
+  - it: "NOTES.txt has no SMTP warning when allowInsecure is false"
+    set:
+      kubecostProductConfigs.smtp.allowInsecure: false
+    template: templates/NOTES.txt
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "PLAINTEXT SMTP"
