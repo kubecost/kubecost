@@ -93,6 +93,32 @@ Kubecost 3.0 preconditions
   {{- if and .Values.networkCosts .Values.networkCosts.additionalSecurityContext -}}
     {{ fail "\n`.Values.networkCosts.additionalSecurityContext` is no longer supported.\nPlease use `.Values.networkCosts.securityContext` instead.\nRefer to https://github.com/kubecost/kubecost/releases/tag/v3.3.1 for more information." }}
   {{- end -}}
+
+  {{/* Turbonomic integration removal */}}
+  {{- if (((.Values.global).integrations).turbonomic).enabled -}}
+    {{ fail "`.Values.global.integrations.turbonomic` is no longer supported. The Turbonomic integration has been removed. Please remove this configuration." }}
+  {{- end -}}
+
+  {{/* Inline credentials and existing Secrets are mutually exclusive */}}
+  {{- include "kubecost.existingSecretConflicts" . -}}
+{{- end -}}
+
+{{/*
+Fail when a credential is set both inline and through an existing Secret.
+Follows the finops-agent global.cspPricingApiKey pattern.
+*/}}
+{{- define "kubecost.existingSecretConflicts" -}}
+  {{- range $auth := list "saml" "oidc" -}}
+    {{- $cfg := (index $.Values $auth) | default dict -}}
+    {{- if and $cfg.apiMasterKey $cfg.apiMasterKeySecret -}}
+      {{ fail (printf "\n\nOnly one of %s.apiMasterKey or %s.apiMasterKeySecret may be set.\nUse %s.apiMasterKeySecret to reference an existing Secret with the key 'master-api-key', or %s.apiMasterKey to have the chart create one." $auth $auth $auth $auth) }}
+    {{- end -}}
+  {{- end -}}
+  {{- with .Values.networkCosts -}}
+    {{- if and .existingSecret (or .storageConfig .natGatewayConfig) -}}
+      {{ fail "\n\nnetworkCosts.existingSecret cannot be combined with networkCosts.storageConfig or networkCosts.natGatewayConfig.\nPut the configuration in your existing Secret under the keys 'storage.yaml' and/or 'nat-gateway.yaml', or remove networkCosts.existingSecret to have the chart create one." }}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 
 {{/*
@@ -541,17 +567,22 @@ Groups is only used when using simple RBAC.
     {{- end }}
 {{- end }}
 
+{{/*
+Whether the chart should create the kubecost-master-api-key Secret.
+Only when the key is set inline. When apiMasterKeySecret is used, the
+user's Secret is mounted instead and the chart renders no Secret.
+*/}}
+{{- define "kubecost.authMasterKey.createSecret" -}}
+  {{- if or (and (.Values.saml).enabled (.Values.saml).apiMasterKey) (and (.Values.oidc).enabled (.Values.oidc).apiMasterKey) -}}
+    {{- printf "true" -}}
+  {{- else -}}
+    {{- printf "false" -}}
+  {{- end -}}
+{{- end -}}
+
 {{- define "kubecost.authMasterKey.enabled" -}}
-  {{- if or (.Values.saml).enabled (.Values.oidc).enabled -}}
-    {{- if or (.Values.saml).apiMasterKey (.Values.oidc).apiMasterKey -}}
-      {{- printf "true" -}}
-    {{- else -}}
-      {{- if or (.Values.saml).apiMasterKeySecret (.Values.oidc).apiMasterKeySecret -}}
-        {{- printf "true" -}}
-      {{- else -}}
-        {{- printf "false" -}}
-      {{- end -}}
-    {{- end -}}
+  {{- if or (and (.Values.saml).enabled (or (.Values.saml).apiMasterKey (.Values.saml).apiMasterKeySecret)) (and (.Values.oidc).enabled (or (.Values.oidc).apiMasterKey (.Values.oidc).apiMasterKeySecret)) -}}
+    {{- printf "true" -}}
   {{- else -}}
     {{- printf "false" -}}
   {{- end -}}
@@ -607,14 +638,6 @@ To resolve this, either:
 
 {{- define "kubecost.carbonEstimates.enabled" }}
 {{- if ((.Values.kubecostProductConfigs).carbonEstimates) }}
-{{- printf "true" -}}
-{{- else -}}
-{{- printf "false" -}}
-{{- end -}}
-{{- end -}}
-
-{{- define "kubecost.turbonomic.enabled" }}
-{{- if ((.Values.global.integrations.turbonomic).enabled) }}
 {{- printf "true" -}}
 {{- else -}}
 {{- printf "false" -}}
@@ -866,7 +889,6 @@ savings-recommendations-nodegroup-custom-labels: savings-recommendations-nodegro
   "frontend/frontend-configmap.yaml"
   "integrations-postgres-queries-configmap.yaml"
   "integrations-postgres-secret.yaml"
-  "integrations-turbonomic-secret.yaml"
   "kubecost-container-request-rightsizing-reports-configmap.yaml"
   "kubecost-federated-storage-config-secret.yaml"
   "kubecost-oidc-configmap-template.yaml"

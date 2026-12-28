@@ -553,7 +553,6 @@ data:
                 "carbonEstimatesEnabled": "{{ include "kubecost.carbonEstimates.enabled" . }}",
                 "clusterControllerEnabled": "{{ include "kubecost.clusterController.enabled" . }}",
                 "forecastingEnabled": "{{ include "kubecost.forecasting.enabled" . }}",
-                "turbonomicEnabled": "{{ include "kubecost.turbonomic.enabled" . }}",
                 "mcpEnabled": "{{ include "kubecost.mcp.enabled" . }}",
                 "mcpAuthMode": "{{ include "kubecost.mcp.authMode" . }}",
                 "mcpRequireClientApiKey": "{{ include "kubecost.mcp.requireClientApiKey" . }}",

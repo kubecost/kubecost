@@ -220,13 +220,6 @@ global:
   ## Ref: https://www.ibm.com/docs/en/kubecost/self-hosted/3.x?topic=configuration-kubecost-postgres-integration
   ##
   integrations:
-    turbonomic:
-      enabled: false         # Set to true to enable the Turbonomic integration
-      clientId: ""           # Client ID generated from the OAuth Client created
-      clientSecret: ""       # Client Secret generated from the OAuth Client created
-      role: ""               # Role that the OAuth Client was created with (e.g. ADMINISTRATOR, SITE_ADMIN, etc.)
-      host: ""               # URL to your turbonomic API. EG: https://turbonomic.example.com/
-      insecureClient: false  # Do not verify certificate
     postgres:
       enabled: false
       runInterval: "12h"      # How frequently to run the integration.
@@ -315,6 +308,8 @@ saml:
   # isGLUUProvider: false  # An additional URL parameter must be appended for GLUU providers
   # encryptionCertSecret: ""  # K8s secret storing the x509 certificate used to encrypt an Okta SAML response
   # decryptionKeySecret: ""  # K8s secret storing the private key associated with the encryptionCertSecret
+  # apiMasterKey: ""  # Master API key. The chart stores it in the kubecost-master-api-key Secret. Mutually exclusive with apiMasterKeySecret.
+  # apiMasterKeySecret: ""  # Name of an existing Secret with the master API key under the key 'master-api-key'. The chart does not create a Secret when set.
   rbac:
     enabled: false
     # groups:
@@ -353,6 +348,8 @@ oidc:
   useClientSecretPost: false  # If true, only use client_secret_post method. Otherwise attempt to send the secret in both the header and the body.
   hostedDomain: ""  # Optional, blocks access to the auth domain specified in the hd claim of the provider ID token
   useIDToken: false  # If true, use ID token for authentication. Otherwise, use access token. Set it to true if your identity providers communicate a user's group in the id_token (e.g. Entra ID).
+  # apiMasterKey: ""  # Master API key. The chart stores it in the kubecost-master-api-key Secret. Mutually exclusive with apiMasterKeySecret.
+  # apiMasterKeySecret: ""  # Name of an existing Secret with the master API key under the key 'master-api-key'. The chart does not create a Secret when set.
   rbac:
     enabled: false
     # groups:
@@ -1065,6 +1062,17 @@ networkCosts:
   ##       aws_sdk_auth: false
   ##     refresh-interval: "5m"
   natGatewayConfig: {}
+
+  ## Name of an existing Secret holding the network-costs storage and/or NAT gateway
+  ## configuration, for use with a secret store (External Secrets, Vault, CSI, etc.).
+  ## When set, the chart does not render network-costs-secret and mounts this Secret instead.
+  ## Cannot be combined with storageConfig or natGatewayConfig.
+  ## Expected keys (same formats as storageConfig and natGatewayConfig above):
+  ##   storage.yaml      # Storage configuration. Required if network costs should write to a bucket.
+  ##   nat-gateway.yaml  # NAT gateway configuration. Optional.
+  ## Note: global.federatedStorage is not used for network-costs when existingSecret is set.
+  ##   If network-costs shares the federated storage bucket, copy that configuration into storage.yaml.
+  # existingSecret: ""
 
   ## Network costs is a daemonset and may need to be scheduled on nodes with specific taints.
   ## If monitoring the network costs for workloads on nodes with specific taints, add the tolerations here.

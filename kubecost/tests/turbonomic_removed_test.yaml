@@ -1,0 +1,40 @@
+# helm-unittest test suite for the removed Turbonomic integration.
+#
+# Run locally:
+#   helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.0 --verify=false
+#   helm dependency build kubecost/
+#   helm unittest kubecost/
+suite: Turbonomic integration removed
+
+release:
+  name: kubecost
+
+tests:
+  - it: "turbonomic.enabled fails with a removal message"
+    set:
+      global.integrations.turbonomic.enabled: true
+    # Preconditions run from NOTES.txt (kubecost.v3-preconditions).
+    template: templates/NOTES.txt
+    asserts:
+      - failedTemplate:
+          errorPattern: "The Turbonomic integration has been removed"
+
+  - it: "turbonomic.enabled false (old values file) still renders"
+    set:
+      global.integrations.turbonomic.enabled: false
+      global.integrations.turbonomic.clientSecret: ""
+    template: templates/aggregator/aggregator-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: turbonomic-credentials
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].env
+          content:
+            name: TURBONOMIC_ENABLED
+          any: true

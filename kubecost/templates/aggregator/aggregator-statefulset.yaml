@@ -229,11 +229,6 @@ spec:
           configMap:
             name: kubecost-integrations-postgres-queries
         {{- end }}
-        {{- if .Values.global.integrations.turbonomic.enabled }}
-        - name: turbonomic-credentials
-          secret:
-            secretName: kubecost-integrations-turbonomic
-        {{- end }}
         {{- if .Values.global.updateCaTrust.enabled }}
         - name: ca-certs-secret
           {{- if .Values.global.updateCaTrust.caCertsSecret }}
@@ -481,10 +476,6 @@ spec:
             {{- if .Values.aggregator.extraVolumeMounts }}
             {{- toYaml .Values.aggregator.extraVolumeMounts | nindent 12 }}
             {{- end }}
-            {{- if .Values.global.integrations.turbonomic.enabled }}
-            - name: turbonomic-credentials
-              mountPath: /var/configs/turbonomic
-            {{- end }}
           env:
             - name: CLUSTER_ID
               value: {{ include "kubecost.clusterId" . }}
@@ -625,10 +616,6 @@ spec:
             {{- if le (int64 .) 0 }}{{ fail "aggregator.collections.cache.maxWarmRequests must be a positive integer" }}{{ end }}
             - name: COLLECTIONS_DB_CACHE_MAX_WARM_REQUESTS
               value: {{ . | int64 | quote }}
-            {{- end }}
-            {{- if ((.Values.global.integrations).turbonomic).enabled }}
-            - name: TURBONOMIC_ENABLED
-              value: "true"
             {{- end }}
             {{- if (.Values.saml).enabled }}
             - name: SAML_ENABLED
