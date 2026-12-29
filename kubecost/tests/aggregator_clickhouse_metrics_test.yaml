@@ -1,0 +1,70 @@
+# helm-unittest test suite for the ClickHouse metrics listener of the Aggregator.
+#
+# Run locally:
+#   helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.0 --verify=false
+#   helm dependency build kubecost/
+#   helm unittest kubecost/
+suite: Aggregator ClickHouse metrics listener
+
+release:
+  name: kubecost
+
+# No top-level `templates:` restriction: the StatefulSet calls
+# kubecost.configsChecksum, which reads ~15 other templates.
+
+tests:
+  - it: "ServiceMonitor enabled: renders the listener config"
+    set:
+      aggregator.serviceMonitor.enabled: true
+    template: templates/aggregator/aggregator-clickhouse-metrics-configmap.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - matchRegex:
+          path: data["metrics-listener.xml"]
+          pattern: <type>prometheus</type>\s+<host>0\.0\.0\.0</host>\s+<port>9363</port>
+
+  - it: "ServiceMonitor enabled: the aggregator mounts the listener config"
+    set:
+      aggregator.serviceMonitor.enabled: true
+    template: templates/aggregator/aggregator-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].volumeMounts
+          content:
+            name: clickhouse-metrics
+            mountPath: /etc/clickhouse-server/config.d/kc-embedded-ch-config.d/metrics-listener.xml
+            subPath: metrics-listener.xml
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: clickhouse-metrics
+            configMap:
+              name: kubecost-aggregator-clickhouse-metrics
+
+  - it: "default values: no listener config"
+    template: templates/aggregator/aggregator-clickhouse-metrics-configmap.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "default values: the aggregator does not mount it"
+    template: templates/aggregator/aggregator-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[?(@.name == "aggregator")].volumeMounts
+          content:
+            name: clickhouse-metrics
+          any: true
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: clickhouse-metrics
+          any: true
