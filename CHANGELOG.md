@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- With `aggregator.serviceMonitor.enabled`, the ClickHouse metrics port 9363 now listens on the pod network, so the `<aggregator>-clickhouse` ServiceMonitor target is no longer always down. The other ClickHouse ports stay on 127.0.0.1. Installs with the ServiceMonitor enabled get an aggregator restart on upgrade
 - When `saml.enabled` or `oidc.enabled` is true, the new `aggregator.networkPolicy` (default on) restricts the aggregator's unauthenticated port 9008 to this release's forecasting and MCP pods, so any other 9008 caller must be added to `aggregator.networkPolicy.extraAllowedFrom`
 - The aggregator and cloud-cost `update-ca-trust` init containers now run `global.updateCaTrust.initImage` (default `registry.access.redhat.com/ubi9/ubi-minimal:latest`) instead of the cost-model image, which no longer ships `update-ca-trust`. Installs that mirror images must also set `global.updateCaTrust.initImage.registry` (#4991)
 - The aggregator now mounts the SMTP secret when `kubecostProductConfigs.smtp.config` is set, so an inline SMTP config takes effect. Before, only `smtp.secretname` was mounted (#4945)

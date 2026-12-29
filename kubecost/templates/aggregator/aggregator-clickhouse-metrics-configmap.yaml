@@ -1,0 +1,27 @@
+{{- if .Values.aggregator.serviceMonitor.enabled }}
+{{- /* ClickHouse ignores listen_host inside <prometheus> and binds prometheus.port to the
+root listen_host, 127.0.0.1. A <protocols> entry has its own host. The entrypoint starts the
+server with config.d/kc-embedded-ch-config.xml as the main config, so overrides are read from
+config.d/kc-embedded-ch-config.d/, not from config.d/. */}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kubecost.aggregator.fullname" . }}-clickhouse-metrics
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kubecost.aggregator.commonLabels" . | nindent 4 }}
+data:
+  metrics-listener.xml: |
+    <clickhouse>
+        <prometheus>
+            <port remove="1"/>
+        </prometheus>
+        <protocols>
+            <prometheus_metrics>
+                <type>prometheus</type>
+                <host>0.0.0.0</host>
+                <port>9363</port>
+            </prometheus_metrics>
+        </protocols>
+    </clickhouse>
+{{- end }}

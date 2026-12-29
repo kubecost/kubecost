@@ -287,6 +287,11 @@ spec:
             name: kubecost-clusters
         {{- end }}
       {{- end }}
+        {{- if .Values.aggregator.serviceMonitor.enabled }}
+        - name: clickhouse-metrics
+          configMap:
+            name: {{ include "kubecost.aggregator.fullname" . }}-clickhouse-metrics
+        {{- end }}
         {{- if .Values.aggregator.extraVolumes }}
         {{- toYaml .Values.aggregator.extraVolumes | nindent 8 }}
         {{- end }}
@@ -477,6 +482,12 @@ spec:
               mountPath: /var/configs/actions/storage
             {{- end }}
             {{- end }}
+            {{- end }}
+            {{- if .Values.aggregator.serviceMonitor.enabled }}
+            - name: clickhouse-metrics
+              mountPath: /etc/clickhouse-server/config.d/kc-embedded-ch-config.d/metrics-listener.xml
+              subPath: metrics-listener.xml
+              readOnly: true
             {{- end }}
             {{- if .Values.aggregator.extraVolumeMounts }}
             {{- toYaml .Values.aggregator.extraVolumeMounts | nindent 12 }}
