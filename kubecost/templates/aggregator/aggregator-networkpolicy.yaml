@@ -1,0 +1,42 @@
+{{- if and (.Values.aggregator).enabled ((.Values.aggregator).networkPolicy).enabled (or (.Values.saml).enabled (.Values.oidc).enabled) }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "kubecost.aggregator.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kubecost.aggregator.commonLabels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "kubecost.aggregator.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    # Unauthed port 9008 serves every route without authentication
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "kubecost.forecasting.selectorLabels" . | nindent 14 }}
+        # "mcp" is the subchart alias in Chart.yaml; its pods' name label follows mcp.nameOverride.
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ default "mcp" (.Values.mcp).nameOverride }}
+              app.kubernetes.io/instance: {{ .Release.Name }}
+        {{- with .Values.aggregator.networkPolicy.extraAllowedFrom }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 9008
+    # Every other port the aggregator serves stays open to all sources.
+    - ports:
+        - protocol: TCP
+          port: 9004
+        - protocol: TCP
+          port: 9363
+        {{- range .Values.aggregator.extraContainerPorts }}
+        - protocol: {{ .protocol | default "TCP" }}
+          port: {{ .containerPort }}
+        {{- end }}
+{{- end }}
